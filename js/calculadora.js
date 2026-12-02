@@ -110,7 +110,7 @@
           <div class="calc-box" id="c-rrr"></div>
 
           <h2>Opciones</h2>
-          <label class="chk"><input type="checkbox" name="expandir" ${cfg.expandir ? 'checked' : ''}> Desglosar los refinados de tiers inferiores hasta los recursos en bruto</label>
+          <label class="chk"><input type="checkbox" name="expandir" ${cfg.expandir ? 'checked' : ''}> Desglosar los recursos para la escalada</label>
           <div class="grid2">
             <label>Tasa estación refinado <small>(plata / 100 nutrición)</small>${U.numInput('tasaRef', cfg.tasaRef)}</label>
             <label>Tasa estación crafteo <small>(plata / 100 nutrición)</small>${U.numInput('tasaCraft', cfg.tasaCraft)}</label>
