@@ -370,3 +370,8 @@ output.ing { color: var(--pos); }
 .dline-head label.small-chk { margin: 0; font-size: 13px; white-space: nowrap; }
 .grid6 .feed-note { align-self: center; margin: 0 0 12px; }
 .card .stats.stats-2nd { margin-bottom: 16px; }
+.isla-card .isla-name a { color: var(--text); text-decoration: none; }
+.isla-card .isla-name a:hover { color: var(--accent2); }
+.isla-card .isla-city { margin: -4px 0 8px; }
+.isla-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.card-head select.sel-isla { width: auto; min-width: 200px; margin: 0 auto 8px 0; }
