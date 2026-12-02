@@ -33,7 +33,14 @@ En los formularios, la tecla Enter no guarda: solo se guarda con el botón **Gua
 - RRR calculada como `1 − 1 / (1 + bonus de producción)`: base 18 %, bonus de ciudad (refinado 40 %, crafteo 15 %), foco 59 % y bonus extra, todos editables (o RRR manual).
 - Opción para desglosar los refinados de tiers inferiores hasta el recurso en bruto, estimar la tasa de la estación y crear una factura de compra con la lista.
 
+### Islas
+- Añade tus islas con nombre, nivel (1–6) y número de parcelas (16 al nivel 6; para niveles más bajos pon las que tengas).
+- Cuadrícula de parcelas: selecciona una o varias y define el tipo (granja, huerto de hierbas, pasto, criadero, edificio o vacía), qué hay plantado o criando, la cantidad (9 por defecto), si usas foco y cuándo se plantó. Las parcelas listas para cosechar se marcan en verde.
+- **Registro diario**: se rellena con las parcelas listas, agrupadas por semilla o cría, con las semillas/crías recuperadas según la media del juego (con o sin foco). Ajustas lo que te dio el juego, el precio de la semilla/cría, lo cosechado y su precio de venta, y otros gastos. Calcula las semillas y crías perdidas, lo que cuesta reponerlas, los ingresos y el **beneficio neto del día**. Recuerda los últimos precios.
+- Resumen por 7 días, 30 días o desde siempre, con un gráfico de ingresos y gastos por día.
+
 ## Datos del juego
+Las probabilidades de recuperar semillas y crías, el bonus de foco y los tiempos de crecimiento también salen del volcado del juego.
 Las recetas, los tiers, los encantamientos y los nombres en español salen del volcado del cliente del juego
 [ao-data/ao-bin-dumps](https://github.com/ao-data/ao-bin-dumps), que se actualiza con cada parche.
 Para regenerar `data/items-data.js` después de una actualización del juego:

@@ -139,6 +139,8 @@
       actividades: [],
       jugadores: [],
       inventario: [],
+      islas: [],
+      islaDias: [],
       ajustes: {},
     };
   }

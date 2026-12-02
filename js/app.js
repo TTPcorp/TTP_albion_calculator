@@ -65,6 +65,7 @@
     actividades: (el, p) => Actividades.render(el, p),
     jugadores: (el, p) => Actividades.render(el, p),
     calculadora: (el) => Calculadora.render(el),
+    islas: (el, parts) => Islas.render(el, parts),
     datos: (el) => renderDatos(el),
   };
 

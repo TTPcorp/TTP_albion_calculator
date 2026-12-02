@@ -221,8 +221,37 @@ def main():
             "c": d["c"], "s": d["s"], "k": 1 if d["craft"] else 0,
         }
 
+    # Granja: semillas (cultivos y hierbas) y crías (pasto y criadero)
+    farm = {}
+    for o in as_list(items["items"].get("farmableitem")):
+        uid = o.get("@uniquename", "")
+        sub1 = o.get("@shopsubcategory1")
+        if o.get("@shopsubcategory2") not in ("seeds", "babys"):
+            continue
+        h = o.get("harvest") or {}
+        g = o.get("grownitem") or {}
+        if h:
+            prod = (h.get("@lootlist") or "").replace("_LOOT", "")
+            chance = float((h.get("seed") or {}).get("@chance", 0) or 0)
+            grow = float(h.get("@growtime", 0) or 0)
+        else:
+            prod = g.get("@uniquename", "")
+            chance = float((g.get("offspring") or {}).get("@chance", 0) or 0)
+            grow = float(g.get("@growtime", 0) or 0)
+        farm[uid] = {
+            "n": names.get(uid) or uid,
+            "t": int(o.get("@tier", "0") or 0),
+            "k": {"farm": "cultivo", "herbgarden": "hierba", "pasture": "pasto", "kennel": "criadero"}.get(sub1, sub1),
+            "c": round(chance, 4),                                    # semilla / cría devuelta sin foco
+            "b": round(float(o.get("@activefarmbonus", 0) or 0), 4),  # bonus al usar foco
+            "h": round(grow / 3600, 1),                               # horas hasta cosecha / crecimiento
+            "p": prod,
+            "pn": names.get(prod) or prod,
+        }
+
     payload = {
         "generated": date.today().isoformat(),
+        "farm": farm,
         "source": "ao-data/ao-bin-dumps",
         "categories": CATEGORY_NAMES,
         "subcategories": SUBCATEGORY_NAMES,

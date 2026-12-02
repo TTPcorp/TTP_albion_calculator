@@ -312,3 +312,57 @@ th .ico { width: 16px; height: 16px; vertical-align: -3px; }
 .card .stats { grid-template-columns: repeat(5, 1fr); margin-bottom: 10px; }
 .card .stats.stats-4 { grid-template-columns: repeat(4, 1fr); margin-bottom: 16px; }
 @media (max-width: 900px) { .card .stats, .card .stats.stats-4 { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- Islas ---------- */
+.grid6 { display: grid; gap: 0 12px; align-items: end; grid-template-columns: repeat(5, 1fr); }
+.grid6 .spacer { display: none; }
+.span2 { grid-column: span 2; }
+.field-btn { display: flex; align-items: center; min-height: 36px; margin-bottom: 12px; }
+output.out {
+  display: flex; align-items: center; height: 36px; margin-top: 4px; padding: 0 10px; border-radius: 8px;
+  background: var(--bg2); border: 1px dashed var(--line); color: var(--text); font-size: 14px; font-variant-numeric: tabular-nums;
+}
+output.perd { color: var(--neg); }
+output.ing { color: var(--pos); }
+.tag-nivel { background: #8fb3d126; color: var(--accent2); }
+.isla-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.isla-card { display: block; color: var(--text); text-decoration: none; margin: 0; }
+.isla-card:hover { border-color: var(--accent); }
+.isla-card .isla-name { margin: 0; color: var(--text); text-transform: none; letter-spacing: 0; font-size: 15px; }
+.isla-card p { margin: 6px 0 0; }
+.ready-txt { color: var(--pos); font-size: 12.5px; font-weight: 600; }
+.mini-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-width: 140px; }
+.mini-grid i { display: block; aspect-ratio: 1; border-radius: 3px; border: 1px solid var(--line); }
+.mini-grid i.ready { outline: 2px solid var(--pos); outline-offset: -2px; }
+.pt-vacia { background: var(--bg2); }
+.pt-cultivo { background: #3b5a2e; }
+.pt-hierba { background: #2d5a50; }
+.pt-pasto { background: #5a4a2d; }
+.pt-criadero { background: #4b3a5e; }
+.pt-edificio { background: #3a3f47; }
+.sel-tools { margin-bottom: 8px; }
+.parcel-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.parcel {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  min-height: 96px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius);
+  color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer;
+}
+.parcel:hover { border-color: var(--accent); }
+.parcel.sel { box-shadow: 0 0 0 2px var(--accent); border-color: var(--accent); }
+.parcel.ready { border-color: var(--pos); }
+.parcel .p-num { position: absolute; top: 6px; right: 8px; color: var(--muted); font-size: 11px; }
+.parcel .p-type { font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #ffffffb0; }
+.parcel .p-item { font-weight: 600; }
+.parcel .p-qty, .parcel .p-st { color: #ffffffa0; font-size: 11.5px; }
+.parcel.ready .p-st { color: var(--pos); font-weight: 600; }
+.parcel-editor { background: var(--bg2); }
+.parcel-editor h3:first-child { margin-top: 0; }
+.dline { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 10px; background: var(--bg2); }
+.dline-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.dline-head select { max-width: 320px; }
+.dline-head .exp { flex: 1; }
+@media (max-width: 900px) {
+  .grid6 { grid-template-columns: repeat(2, 1fr); }
+  .parcel-grid { grid-template-columns: repeat(2, 1fr); }
+}
+#add-line, #add-otro { margin-bottom: 14px; }

@@ -113,8 +113,8 @@
         <rect x="${PAD.l}" y="0" width="${w - PAD.l - PAD.r}" height="${H}" fill="transparent"/></svg>
         <div class="chart-tip" hidden></div>`;
       wireTooltip(box, box.querySelector('svg'), (i) => `<b>${U.esc(data.tips[i])}</b>
-        <div><i class="sw s-gain"></i>Ganado <span>${U.fmt(data.up[i])}</span></div>
-        <div><i class="sw s-loss"></i>Perdido <span>${U.fmt(data.down[i])}</span></div>
+        <div><i class="sw s-gain"></i>${U.esc(data.upName || 'Ganado')} <span>${U.fmt(data.up[i])}</span></div>
+        <div><i class="sw s-loss"></i>${U.esc(data.downName || 'Perdido')} <span>${U.fmt(data.down[i])}</span></div>
         <div class="tnet">Neto <span>${U.fmtSigned(data.up[i] - data.down[i])}</span></div>`, n, x0, step);
     },
 

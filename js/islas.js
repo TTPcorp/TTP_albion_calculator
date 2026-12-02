@@ -1,0 +1,533 @@
+/* Apartado de islas: islas, parcelas y registro diario de cosechas */
+(function () {
+  'use strict';
+
+  const FARM = (window.ALBION_DATA && window.ALBION_DATA.farm) || {};
+  const MAX_NIVEL = 6;
+  const MAX_PARCELAS = 16;
+
+  const TIPOS = {
+    vacia: { n: 'Vacía', short: '—' },
+    cultivo: { n: 'Granja (cultivos)', short: 'Granja', farm: 'cultivo' },
+    hierba: { n: 'Huerto de hierbas', short: 'Huerto', farm: 'hierba' },
+    pasto: { n: 'Pasto (animales)', short: 'Pasto', farm: 'pasto' },
+    criadero: { n: 'Criadero (monturas)', short: 'Criadero', farm: 'criadero' },
+    edificio: { n: 'Edificio / otro', short: 'Edificio' },
+  };
+
+  function db() {
+    const d = Store.data;
+    d.islas = d.islas || [];
+    d.islaDias = d.islaDias || [];
+    d.ajustes.islaPrecios = d.ajustes.islaPrecios || {};
+    return d;
+  }
+  function ico(name) { return `<img class="ico" src="img/${name}.png" alt="">`; }
+  function farmName(id) { return FARM[id] ? FARM[id].n : id || '—'; }
+  function isAnimal(id) { const f = FARM[id]; return !!f && (f.k === 'pasto' || f.k === 'criadero'); }
+
+  /** Semillas/crías que se recuperan de media por cada una plantada */
+  function expectedReturn(id, foco) {
+    const f = FARM[id];
+    if (!f) return 0;
+    return f.c + (foco ? f.b : 0);
+  }
+
+  function readyAt(p) {
+    const f = FARM[p.item];
+    if (!f || !p.plantado) return null;
+    return new Date(p.plantado).getTime() + f.h * 3600e3;
+  }
+  function status(p) {
+    if (!FARM[p.item]) return { ready: false, text: '' };
+    const r = readyAt(p);
+    if (r == null) return { ready: true, text: 'Sin fecha de plantado' };
+    const left = r - Date.now();
+    if (left <= 0) return { ready: true, text: 'Lista para cosechar' };
+    const h = Math.floor(left / 3600e3), m = Math.round((left % 3600e3) / 60000);
+    return { ready: false, text: `Faltan ${h ? h + ' h ' : ''}${m} min` };
+  }
+
+  function nowLocal() {
+    const d = new Date();
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  }
+
+  function farmOptions(kind, sel) {
+    const ids = Object.keys(FARM).filter((id) => !kind || FARM[id].k === kind)
+      .sort((a, b) => FARM[a].t - FARM[b].t || FARM[a].n.localeCompare(FARM[b].n, 'es'));
+    return `<option value="">— Elige —</option>` + ids.map((id) =>
+      `<option value="${id}" ${sel === id ? 'selected' : ''}>T${FARM[id].t} · ${U.esc(FARM[id].n)}</option>`).join('');
+  }
+
+  /* ---------- Cálculos del registro diario ---------- */
+  function lineCalc(l) {
+    const sembrado = Number(l.sembrado) || 0;
+    const devueltas = Number(l.devueltas) || 0;
+    const perdidas = Math.max(0, sembrado - devueltas);
+    const coste = perdidas * (Number(l.precioSemilla) || 0);
+    const ingreso = (Number(l.cosechado) || 0) * (Number(l.precioVenta) || 0);
+    return { sembrado, devueltas, perdidas, sobran: Math.max(0, devueltas - sembrado), coste, ingreso };
+  }
+
+  function dayCalc(d) {
+    const ls = (d.lineas || []).map((l) => Object.assign({ animal: isAnimal(l.item) }, lineCalc(l)));
+    const ingresos = U.sum(ls, (x) => x.ingreso);
+    const semillas = U.sum(ls, (x) => x.coste);
+    const otros = U.sum(d.otros || [], (x) => x.importe);
+    return {
+      ingresos, semillas, otros, neto: ingresos - semillas - otros,
+      semPerdidas: U.sum(ls.filter((x) => !x.animal), (x) => x.perdidas),
+      criasPerdidas: U.sum(ls.filter((x) => x.animal), (x) => x.perdidas),
+    };
+  }
+
+  function when(d) { return new Date(`${d.fecha}T${d.hora || '12:00'}`); }
+
+  /* ---------- Router ---------- */
+  function render(el, parts) {
+    db();
+    if (parts[1] === 'isla') {
+      const isla = parts[2] === 'nueva' ? null : db().islas.find((x) => x.id === parts[2]);
+      if (parts[2] !== 'nueva' && !isla) { el.innerHTML = '<p class="empty">No existe esa isla.</p>'; return; }
+      return renderIsla(el, isla);
+    }
+    if (parts[1] === 'dia') {
+      const dia = parts[2] === 'nuevo' ? null : db().islaDias.find((x) => x.id === parts[2]);
+      if (parts[2] !== 'nuevo' && !dia) { el.innerHTML = '<p class="empty">No existe ese registro.</p>'; return; }
+      return renderDia(el, dia);
+    }
+    return renderMain(el);
+  }
+
+  /* ---------- Página principal ---------- */
+  const PERIODOS = { '7d': '7 días', '30d': '30 días', all: 'Desde siempre' };
+
+  function renderMain(el) {
+    const per = renderMain.per || '30d';
+    const desde = per === 'all' ? null : new Date(Date.now() - (per === '7d' ? 7 : 30) * 86400e3);
+    const dias = db().islaDias.filter((d) => !desde || when(d) >= desde).sort((a, b) => when(b) - when(a));
+    const cs = dias.map(dayCalc);
+    const islas = db().islas;
+    const listas = U.sum(islas, (i) => i.parcelas.filter((p) => FARM[p.item] && status(p).ready).length);
+
+    el.innerHTML = `
+      <div class="page-head">
+        <h1>Islas</h1>
+        <div class="actions">
+          <a class="btn" href="#/islas/isla/nueva">+ Nueva isla</a>
+          <a class="btn primary" href="#/islas/dia/nuevo">+ Registrar cosecha del día</a>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="card-head"><h2>Resumen · ${PERIODOS[per]}</h2>
+          <div class="seg">${Object.entries(PERIODOS).map(([k, l]) => `<button type="button" data-per="${k}" class="${per === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+        <div class="stats">
+          <div class="stat"><span>Días registrados</span><b>${dias.length}</b></div>
+          <div class="stat"><span>${ico('plata')}Ingresos</span><b>${U.fmt(U.sum(cs, (c) => c.ingresos))}</b></div>
+          <div class="stat"><span>${ico('plata')}Compra de semillas/crías</span><b>${U.fmt(U.sum(cs, (c) => c.semillas))}</b></div>
+          <div class="stat"><span>${ico('plata')}Otros gastos</span><b>${U.fmt(U.sum(cs, (c) => c.otros))}</b></div>
+          <div class="stat"><span>${ico('plata')}Beneficio neto</span><b class="${U.sum(cs, (c) => c.neto) < 0 ? 'neg' : 'pos'}">${U.fmtSigned(U.sum(cs, (c) => c.neto))}</b></div>
+        </div>
+        <div class="stats stats-4">
+          <div class="stat"><span>Semillas perdidas</span><b>${U.fmt(U.sum(cs, (c) => c.semPerdidas))}</b></div>
+          <div class="stat"><span>Crías perdidas</span><b>${U.fmt(U.sum(cs, (c) => c.criasPerdidas))}</b></div>
+          <div class="stat"><span>Beneficio medio por día</span><b>${dias.length ? U.fmtSigned(U.sum(cs, (c) => c.neto) / dias.length) : '—'}</b></div>
+          <div class="stat"><span>Parcelas listas ahora</span><b>${listas}</b></div>
+        </div>
+        <h3>Ingresos y gastos por día</h3>
+        <div class="legend"><span><i class="sw s-gain"></i>Ingresos</span><span><i class="sw s-loss"></i>Semillas, crías y otros gastos</span></div>
+        <div class="chart-box" id="ch-islas"></div>
+      </section>
+
+      <h2>Mis islas (${islas.length})</h2>
+      ${islas.length ? `<div class="isla-list">${islas.map(islaCard).join('')}</div>`
+        : '<p class="empty">Aún no has añadido ninguna isla. Empieza con “+ Nueva isla”.</p>'}
+
+      <h2>Registro diario</h2>
+      ${dias.length ? `<div class="table-wrap"><table class="tbl hover">
+        <thead><tr><th>Fecha</th><th>Productos</th><th class="r">Ingresos</th><th class="r">Semillas/crías</th><th class="r">Otros</th><th class="r">Neto</th><th class="r">Perdidas</th></tr></thead>
+        <tbody>${dias.map((d, i) => `<tr data-go="#/islas/dia/${d.id}" tabindex="0">
+          <td>${U.fmtDate(d.fecha)} <span class="muted small">${d.hora || ''}</span></td>
+          <td>${(d.lineas || []).slice(0, 4).map((l) => `<span class="chip">${U.esc(farmName(l.item))}</span>`).join('')}${(d.lineas || []).length > 4 ? `<span class="chip muted">+${d.lineas.length - 4}</span>` : ''}</td>
+          <td class="r">${U.fmt(cs[i].ingresos)}</td><td class="r">${U.fmt(cs[i].semillas)}</td><td class="r">${U.fmt(cs[i].otros)}</td>
+          <td class="r"><b class="${cs[i].neto < 0 ? 'neg' : 'pos'}">${U.fmtSigned(cs[i].neto)}</b></td>
+          <td class="r">${cs[i].semPerdidas + cs[i].criasPerdidas ? `${U.fmt(cs[i].semPerdidas)} sem. · ${U.fmt(cs[i].criasPerdidas)} crías` : '—'}</td></tr>`).join('')}</tbody>
+      </table></div>` : '<p class="empty">Todavía no hay días registrados en este periodo.</p>'}`;
+
+    U.$$('[data-per]', el).forEach((b) => b.addEventListener('click', () => { renderMain.per = b.dataset.per; renderMain(el); }));
+    drawChart(el, per, dias);
+    window.onresize = () => { if (U.$('#ch-islas')) drawChart(el, per, dias); };
+  }
+
+  function drawChart(el, per, dias) {
+    const box = U.$('#ch-islas', el);
+    const now = new Date();
+    let first;
+    if (per === 'all') {
+      const ts = dias.map((d) => when(d).getTime());
+      first = new Date(ts.length ? Math.min(...ts) : now.getTime());
+    } else {
+      first = new Date(now.getTime() - ((per === '7d' ? 7 : 30) - 1) * 86400e3);
+    }
+    first = new Date(first.getFullYear(), first.getMonth(), first.getDate());
+    const n = Math.max(1, Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - first) / 86400e3) + 1);
+    const labels = [], tips = [], up = [], down = [];
+    for (let i = 0; i < n; i++) {
+      const s = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
+      const dm = String(s.getDate()).padStart(2, '0') + '/' + String(s.getMonth() + 1).padStart(2, '0');
+      labels.push(dm); tips.push(dm + '/' + s.getFullYear()); up.push(0); down.push(0);
+    }
+    for (const d of dias) {
+      const t = when(d);
+      const i = Math.floor((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - first) / 86400e3);
+      if (i < 0 || i >= n) continue;
+      const c = dayCalc(d);
+      up[i] += c.ingresos; down[i] += c.semillas + c.otros;
+    }
+    Charts.gainLoss(box, { labels, tips, up, down, upName: 'Ingresos', downName: 'Gastos' });
+  }
+
+  function islaCard(isla) {
+    const counts = {};
+    isla.parcelas.forEach((p) => { if (p.tipo !== 'vacia') counts[p.tipo] = (counts[p.tipo] || 0) + 1; });
+    const listas = isla.parcelas.filter((p) => FARM[p.item] && status(p).ready).length;
+    return `<a class="isla-card card" href="#/islas/isla/${isla.id}">
+      <div class="card-head"><h3 class="isla-name">${U.esc(isla.nombre || 'Isla')}</h3><span class="tag tag-nivel">Nivel ${isla.nivel}</span></div>
+      <div class="mini-grid">${isla.parcelas.map((p) => `<i class="pt-${p.tipo} ${FARM[p.item] && status(p).ready ? 'ready' : ''}" title="${U.esc(TIPOS[p.tipo].n)}${p.item ? ' · ' + U.esc(farmName(p.item)) : ''}"></i>`).join('')}</div>
+      <p class="muted small">${isla.parcelas.length} parcelas · ${Object.entries(counts).map(([k, v]) => `${v} ${TIPOS[k].short.toLowerCase()}`).join(' · ') || 'sin usar'}</p>
+      ${listas ? `<p class="ready-txt">${listas} parcela(s) listas para cosechar</p>` : ''}
+    </a>`;
+  }
+
+  /* ---------- Editor de isla y parcelas ---------- */
+  function renderIsla(el, isla) {
+    const isNew = !isla;
+    const draft = isla ? JSON.parse(JSON.stringify(isla))
+      : { id: U.uid(), nombre: '', nivel: MAX_NIVEL, parcelas: [] };
+    if (isNew) for (let i = 0; i < MAX_PARCELAS; i++) draft.parcelas.push(newParcel());
+    const sel = new Set();
+
+    el.innerHTML = `
+      <div class="page-head"><div><a href="#/islas" class="back">← Islas</a>
+        <h1>${isNew ? 'Nueva isla' : U.esc(draft.nombre || 'Isla')}</h1></div></div>
+      <form class="card form" id="f-isla" autocomplete="off">
+        <div class="grid3">
+          <label>Nombre<input type="text" name="nombre" value="${U.esc(draft.nombre)}" placeholder="p. ej. Isla de Martlock"></label>
+          <label>Nivel de la isla<select name="nivel">${[1, 2, 3, 4, 5, 6].map((x) => `<option value="${x}" ${draft.nivel === x ? 'selected' : ''}>Nivel ${x}</option>`).join('')}</select></label>
+          <label>Número de parcelas <small>(16 al nivel ${MAX_NIVEL})</small>${U.numInput('nparcelas', draft.parcelas.length)}</label>
+        </div>
+
+        <h2>Parcelas</h2>
+        <p class="hint">Haz clic en una o varias parcelas para seleccionarlas y configúralas abajo. El borde verde indica que está lista para cosechar.</p>
+        <div class="row sel-tools"><button type="button" class="btn small" id="sel-all">Seleccionar todas</button><button type="button" class="btn small" id="sel-none">Quitar selección</button><span class="muted small" id="sel-count"></span></div>
+        <div class="parcel-grid" id="pgrid"></div>
+
+        <div class="parcel-editor card" id="ped"></div>
+
+        <div class="form-foot"><div></div>
+          <div class="actions">${!isNew ? '<button type="button" class="btn danger" id="del">Eliminar isla</button>' : ''}
+            <a class="btn" href="#/islas">Cancelar</a><button type="button" class="btn primary save">Guardar isla</button></div></div>
+      </form>`;
+
+    const form = U.$('#f-isla', el);
+    const grid = U.$('#pgrid', form);
+    const ped = U.$('#ped', form);
+
+    const drawGrid = () => {
+      grid.innerHTML = draft.parcelas.map((p, i) => {
+        const st = status(p);
+        return `<button type="button" class="parcel pt-${p.tipo} ${sel.has(i) ? 'sel' : ''} ${FARM[p.item] && st.ready ? 'ready' : ''}" data-i="${i}">
+          <span class="p-num">${i + 1}</span>
+          <span class="p-type">${TIPOS[p.tipo].short}</span>
+          <span class="p-item">${p.item ? U.esc(farmName(p.item)) : ''}</span>
+          ${p.item ? `<span class="p-qty">× ${U.fmt(p.cantidad)}${p.foco ? ' · foco' : ''}</span>` : ''}
+          ${p.item ? `<span class="p-st">${st.text}</span>` : ''}
+        </button>`;
+      }).join('');
+      U.$('#sel-count', form).textContent = sel.size ? `${sel.size} seleccionada(s)` : '';
+      drawEditor();
+    };
+
+    const drawEditor = () => {
+      if (!sel.size) { ped.innerHTML = '<p class="muted">Selecciona una parcela para configurarla.</p>'; return; }
+      const first = draft.parcelas[[...sel][0]];
+      const kind = TIPOS[first.tipo].farm;
+      ped.innerHTML = `
+        <h3>Configurar ${sel.size > 1 ? sel.size + ' parcelas' : 'parcela ' + ([...sel][0] + 1)}</h3>
+        <div class="grid4">
+          <label>Tipo de parcela<select name="p-tipo">${Object.entries(TIPOS).map(([k, t]) => `<option value="${k}" ${first.tipo === k ? 'selected' : ''}>${t.n}</option>`).join('')}</select></label>
+          <label ${kind ? '' : 'hidden'}>Qué hay plantado / criando<select name="p-item">${farmOptions(kind, first.item)}</select></label>
+          <label ${kind ? '' : 'hidden'}>Cantidad <small>(semillas o crías)</small>${U.numInput('p-cant', first.cantidad)}</label>
+          <label class="chk" ${kind ? '' : 'hidden'}><input type="checkbox" name="p-foco" ${first.foco ? 'checked' : ''}> Uso foco al cosechar</label>
+        </div>
+        <div class="grid4" ${kind ? '' : 'hidden'}>
+          <label>Plantado el<input type="datetime-local" name="p-plantado" value="${first.plantado ? U.esc(first.plantado) : ''}"></label>
+          <div class="field-btn"><button type="button" class="btn small" id="p-now">Plantado ahora</button></div>
+          <label class="span2">Nota${'<input type="text" name="p-nota" value="' + U.esc(first.nota || '') + '">'}</label>
+        </div>
+        ${first.item && FARM[first.item] ? `<p class="hint">${U.esc(farmName(first.item))}: ${FARM[first.item].h} h hasta ${isAnimal(first.item) ? 'crecer' : 'cosechar'} ·
+          se recupera de media un ${U.pct(expectedReturn(first.item, false), 0)} de ${isAnimal(first.item) ? 'crías' : 'semillas'} sin foco y un ${U.pct(expectedReturn(first.item, true), 0)} con foco ·
+          produce: ${U.esc(FARM[first.item].pn)}.</p>` : ''}`;
+    };
+
+    const apply = (fn) => { sel.forEach((i) => fn(draft.parcelas[i])); drawGrid(); };
+
+    grid.addEventListener('click', (e) => {
+      const b = e.target.closest('.parcel');
+      if (!b) return;
+      const i = Number(b.dataset.i);
+      sel.has(i) ? sel.delete(i) : sel.add(i);
+      drawGrid();
+    });
+    U.$('#sel-all', form).addEventListener('click', () => { draft.parcelas.forEach((_, i) => sel.add(i)); drawGrid(); });
+    U.$('#sel-none', form).addEventListener('click', () => { sel.clear(); drawGrid(); });
+
+    ped.addEventListener('change', (e) => {
+      const n = e.target.name;
+      if (n === 'p-tipo') apply((p) => { if (p.tipo !== e.target.value) { p.tipo = e.target.value; p.item = ''; } });
+      if (n === 'p-item') apply((p) => { p.item = e.target.value; });
+      if (n === 'p-cant') apply((p) => { p.cantidad = U.parseNum(e.target.value); });
+      if (n === 'p-foco') apply((p) => { p.foco = e.target.checked; });
+      if (n === 'p-plantado') apply((p) => { p.plantado = e.target.value || null; });
+      if (n === 'p-nota') apply((p) => { p.nota = e.target.value; });
+    });
+    ped.addEventListener('click', (e) => {
+      if (e.target.id === 'p-now') apply((p) => { p.plantado = nowLocal(); });
+    });
+
+    U.$('[name=nparcelas]', form).addEventListener('change', (e) => {
+      const n = Math.max(1, Math.min(MAX_PARCELAS, Math.round(U.parseNum(e.target.value)) || 1));
+      e.target.value = n;
+      while (draft.parcelas.length < n) draft.parcelas.push(newParcel());
+      if (draft.parcelas.length > n) {
+        const extra = draft.parcelas.slice(n).filter((p) => p.tipo !== 'vacia').length;
+        if (extra && !confirm(`Se quitarán ${extra} parcela(s) configuradas del final. ¿Continuar?`)) {
+          e.target.value = draft.parcelas.length; return;
+        }
+        draft.parcelas.length = n;
+      }
+      sel.forEach((i) => { if (i >= n) sel.delete(i); });
+      drawGrid();
+    });
+
+    U.onSave(form, () => {
+      draft.nombre = U.$('[name=nombre]', form).value.trim() || 'Isla ' + (db().islas.length + (isNew ? 1 : 0));
+      draft.nivel = Number(U.$('[name=nivel]', form).value);
+      if (isNew) db().islas.push(draft);
+      else Object.assign(isla, draft);
+      Store.save();
+      U.toast('Isla guardada', 'ok');
+      location.hash = '#/islas';
+    });
+    const del = U.$('#del', form);
+    if (del) del.addEventListener('click', () => {
+      if (!confirm('¿Eliminar esta isla? Los registros diarios se conservan.')) return;
+      db().islas = db().islas.filter((x) => x.id !== isla.id);
+      Store.save();
+      location.hash = '#/islas';
+    });
+
+    drawGrid();
+  }
+
+  function newParcel() {
+    return { id: U.uid(), tipo: 'vacia', item: '', cantidad: 9, foco: false, plantado: null, nota: '' };
+  }
+
+  /* ---------- Registro diario ---------- */
+  function prefillLines(todas) {
+    const precios = db().ajustes.islaPrecios;
+    const by = {};
+    for (const isla of db().islas) {
+      for (const p of isla.parcelas) {
+        if (!FARM[p.item]) continue;
+        if (!todas && !status(p).ready) continue;
+        const k = p.item + (p.foco ? '|f' : '');
+        const l = by[k] || (by[k] = { item: p.item, foco: !!p.foco, sembrado: 0, parcelas: [] });
+        l.sembrado += Number(p.cantidad) || 0;
+        l.parcelas.push(isla.id + ':' + p.id);
+      }
+    }
+    return Object.values(by).map((l) => {
+      const pr = precios[l.item] || {};
+      return Object.assign(l, {
+        devueltas: Math.round(l.sembrado * Math.min(expectedReturn(l.item, l.foco), 99)),
+        precioSemilla: pr.semilla || '', producto: FARM[l.item].pn, cosechado: '', precioVenta: pr.venta || '',
+      });
+    });
+  }
+
+  function lineHTML(l) {
+    const f = FARM[l.item];
+    const animal = isAnimal(l.item);
+    return `<div class="dline" data-item="${U.esc(l.item || '')}" data-parcelas="${U.esc((l.parcelas || []).join(','))}" data-foco="${l.foco ? 1 : 0}">
+      <div class="dline-head">
+        <select name="item">${farmOptions(null, l.item)}</select>
+        <span class="muted small exp">${f ? `Recuperación media: ${U.pct(expectedReturn(l.item, l.foco), 0)}${l.foco ? ' (con foco)' : ''}` : ''}</span>
+        <button type="button" class="icon-btn del-line" title="Quitar">✕</button>
+      </div>
+      <div class="grid6">
+        <label>${animal ? 'Crías puestas' : 'Semillas plantadas'}${U.numInput('sembrado', l.sembrado)}</label>
+        <label>${animal ? 'Crías recuperadas' : 'Semillas recuperadas'}${U.numInput('devueltas', l.devueltas)}</label>
+        <label>${animal ? 'Crías perdidas' : 'Semillas perdidas'}<output class="out perd">0</output></label>
+        <label>${ico('plata')}Precio ${animal ? 'cría' : 'semilla'}${U.numInput('precioSemilla', l.precioSemilla)}</label>
+        <label>Coste de reponer<output class="out coste">0</output></label>
+        <label class="spacer"></label>
+        <label class="span2">Producto obtenido<input type="text" name="producto" value="${U.esc(l.producto || '')}"></label>
+        <label>Cantidad obtenida${U.numInput('cosechado', l.cosechado)}</label>
+        <label>${ico('plata')}Precio de venta${U.numInput('precioVenta', l.precioVenta)}</label>
+        <label>Ingreso<output class="out ing">0</output></label>
+      </div>
+    </div>`;
+  }
+
+  function otroRow(x) {
+    return `<tr class="otro"><td><input type="text" name="concepto" value="${U.esc(x.concepto || 'Comida para animales')}"></td>
+      <td>${U.numInput('importe', x.importe, 'placeholder="0"')}</td>
+      <td><button type="button" class="icon-btn del-otro" title="Quitar">✕</button></td></tr>`;
+  }
+
+  function renderDia(el, dia) {
+    const isNew = !dia;
+    const v = dia || { fecha: U.today(), hora: U.nowTime(), lineas: prefillLines(false), otros: [], notas: '' };
+    const sinListas = isNew && !v.lineas.length;
+
+    el.innerHTML = `
+      <div class="page-head"><div><a href="#/islas" class="back">← Islas</a>
+        <h1>${isNew ? 'Registrar cosecha del día' : 'Editar registro del ' + U.fmtDate(v.fecha)}</h1></div></div>
+      <form class="card form" id="f-dia" autocomplete="off">
+        <div class="grid3">
+          <label>Fecha y hora <small>(se rellena sola)</small><span class="row"><input type="date" name="fecha" value="${U.esc(v.fecha)}"><input type="time" name="hora" value="${U.esc(v.hora || '')}"></span></label>
+        </div>
+
+        <h2>Cosechas y crías</h2>
+        <p class="hint">${isNew ? 'Se rellena con las parcelas listas para cosechar, agrupadas por semilla o cría. ' : ''}Las recuperadas vienen con la media esperada: cámbialas por lo que te haya dado el juego. Las perdidas son las que tienes que volver a comprar.</p>
+        ${sinListas ? `<p class="muted small">No hay parcelas listas ahora mismo. <button type="button" class="btn small" id="fill-all">Rellenar con todas las parcelas</button></p>` : ''}
+        <div id="dlines">${v.lineas.map(lineHTML).join('')}</div>
+        <button type="button" class="btn small" id="add-line">+ Añadir semilla o cría</button>
+
+        <h2>Otros gastos del día</h2>
+        <table class="tbl edit" id="tb-otros"><thead><tr><th>Concepto</th><th>Importe</th><th></th></tr></thead>
+          <tbody>${(v.otros || []).map(otroRow).join('')}</tbody></table>
+        <button type="button" class="btn small" id="add-otro">+ Añadir gasto</button>
+
+        <label>Notas<textarea name="notas" rows="2">${U.esc(v.notas || '')}</textarea></label>
+        ${isNew ? '<label class="chk"><input type="checkbox" name="replantar" checked> Marcar estas parcelas como replantadas ahora</label>' : ''}
+
+        <div class="calc-box" id="dres"></div>
+        <div class="form-foot"><div></div>
+          <div class="actions">${!isNew ? '<button type="button" class="btn danger" id="del">Eliminar</button>' : ''}
+            <a class="btn" href="#/islas">Cancelar</a><button type="button" class="btn primary save">Guardar</button></div></div>
+      </form>`;
+
+    const form = U.$('#f-dia', el);
+    const lines = U.$('#dlines', form);
+
+    const readLines = () => U.$$('.dline', lines).map((d) => ({
+      item: U.$('[name=item]', d).value,
+      foco: d.dataset.foco === '1',
+      parcelas: d.dataset.parcelas ? d.dataset.parcelas.split(',') : [],
+      sembrado: U.parseNum(U.$('[name=sembrado]', d).value),
+      devueltas: U.parseNum(U.$('[name=devueltas]', d).value),
+      precioSemilla: U.parseNum(U.$('[name=precioSemilla]', d).value),
+      producto: U.$('[name=producto]', d).value.trim(),
+      cosechado: U.parseNum(U.$('[name=cosechado]', d).value),
+      precioVenta: U.parseNum(U.$('[name=precioVenta]', d).value),
+    })).filter((l) => l.item);
+    const readOtros = () => U.$$('tr.otro', form).map((tr) => ({
+      concepto: U.$('[name=concepto]', tr).value.trim(), importe: U.parseNum(U.$('[name=importe]', tr).value),
+    })).filter((x) => x.importe);
+
+    const refresh = () => {
+      U.$$('.dline', lines).forEach((d) => {
+        const c = lineCalc({
+          sembrado: U.parseNum(U.$('[name=sembrado]', d).value), devueltas: U.parseNum(U.$('[name=devueltas]', d).value),
+          precioSemilla: U.parseNum(U.$('[name=precioSemilla]', d).value),
+          cosechado: U.parseNum(U.$('[name=cosechado]', d).value), precioVenta: U.parseNum(U.$('[name=precioVenta]', d).value),
+        });
+        U.$('.perd', d).textContent = c.sobran ? `0 (sobran ${U.fmt(c.sobran)})` : U.fmt(c.perdidas);
+        U.$('.coste', d).textContent = U.fmt(c.coste);
+        U.$('.ing', d).textContent = U.fmt(c.ingreso);
+      });
+      const c = dayCalc({ lineas: readLines(), otros: readOtros() });
+      U.$('#dres', form).innerHTML = `
+        <div><span>${ico('plata')}Ingresos</span><b>${U.fmt(c.ingresos)}</b></div>
+        <div><span>${ico('plata')}Compra de semillas/crías</span><b class="neg">${U.fmt(c.semillas)}</b></div>
+        <div><span>${ico('plata')}Otros gastos</span><b class="neg">${U.fmt(c.otros)}</b></div>
+        <div class="hl"><span>${ico('plata')}Beneficio neto del día</span><b>${U.fmtSigned(c.neto)}</b></div>
+        <div><span>Semillas perdidas</span><b>${U.fmt(c.semPerdidas)}</b></div>
+        <div><span>Crías perdidas</span><b>${U.fmt(c.criasPerdidas)}</b></div>`;
+    };
+
+    form.addEventListener('input', refresh);
+    form.addEventListener('change', (e) => {
+      if (e.target.name === 'item') {
+        const d = e.target.closest('.dline');
+        const id = e.target.value;
+        const pr = db().ajustes.islaPrecios[id] || {};
+        const fresh = document.createElement('div');
+        fresh.innerHTML = lineHTML({
+          item: id, foco: d.dataset.foco === '1', parcelas: [],
+          sembrado: U.$('[name=sembrado]', d).value, devueltas: U.$('[name=devueltas]', d).value,
+          precioSemilla: pr.semilla || '', producto: FARM[id] ? FARM[id].pn : '', cosechado: '', precioVenta: pr.venta || '',
+        });
+        d.replaceWith(fresh.firstElementChild);
+      }
+      refresh();
+    });
+    form.addEventListener('click', (e) => {
+      if (e.target.closest('.del-line')) { e.target.closest('.dline').remove(); refresh(); }
+      if (e.target.closest('.del-otro')) { e.target.closest('tr').remove(); refresh(); }
+      if (e.target.id === 'add-line') { lines.insertAdjacentHTML('beforeend', lineHTML({ sembrado: 9 })); refresh(); }
+      if (e.target.id === 'add-otro') { U.$('#tb-otros tbody', form).insertAdjacentHTML('beforeend', otroRow({})); refresh(); }
+      if (e.target.id === 'fill-all') {
+        lines.innerHTML = prefillLines(true).map(lineHTML).join('');
+        e.target.closest('p').remove();
+        refresh();
+      }
+    });
+
+    U.onSave(form, () => {
+      const lineas = readLines();
+      const otros = readOtros();
+      if (!lineas.length && !otros.length) { alert('Añade al menos una semilla, cría o gasto.'); return; }
+      const o = {
+        fecha: U.$('[name=fecha]', form).value || U.today(), hora: U.$('[name=hora]', form).value || '',
+        lineas: lineas, otros: otros, notas: U.$('[name=notas]', form).value,
+      };
+      // recordar precios para la próxima vez
+      for (const l of lineas) {
+        const pr = db().ajustes.islaPrecios[l.item] = db().ajustes.islaPrecios[l.item] || {};
+        if (l.precioSemilla) pr.semilla = l.precioSemilla;
+        if (l.precioVenta) pr.venta = l.precioVenta;
+      }
+      if (isNew) {
+        db().islaDias.push(Object.assign({ id: U.uid(), creado: Date.now() }, o));
+        const rep = U.$('[name=replantar]', form);
+        if (rep && rep.checked) {
+          const stamp = `${o.fecha}T${o.hora || '12:00'}`;
+          const refs = new Set(lineas.flatMap((l) => l.parcelas));
+          db().islas.forEach((isla) => isla.parcelas.forEach((p) => { if (refs.has(isla.id + ':' + p.id)) p.plantado = stamp; }));
+        }
+      } else {
+        Object.assign(dia, o);
+      }
+      Store.save();
+      U.toast('Registro guardado', 'ok');
+      location.hash = '#/islas';
+    });
+    const del = U.$('#del', form);
+    if (del) del.addEventListener('click', () => {
+      if (!confirm('¿Eliminar este registro?')) return;
+      db().islaDias = db().islaDias.filter((x) => x.id !== dia.id);
+      Store.save();
+      location.hash = '#/islas';
+    });
+
+    refresh();
+  }
+
+  window.Islas = { render: render };
+})();
