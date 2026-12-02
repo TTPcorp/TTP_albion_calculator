@@ -223,6 +223,21 @@ def main():
 
     # Granja: semillas (cultivos y hierbas) y crías (pasto y criadero)
     farm = {}
+    # productos que dan los animales adultos (huevos, leche) además de la carne al llevarlos a la carnicería
+    grown_products = {}
+    for o in as_list(items["items"].get("farmableitem")):
+        prods = (o.get("products") or {}).get("product")
+        if not prods:
+            continue
+        t = o.get("@tier", "")
+        out = []
+        for pr in as_list(prods):
+            act = pr.get("@actionname", "")
+            for key in ("EGG", "MILK"):
+                cand = "T%s_%s" % (t, key)
+                if key in act and cand in names:
+                    out.append(cand)
+        grown_products[o.get("@uniquename", "")] = out
     for o in as_list(items["items"].get("farmableitem")):
         uid = o.get("@uniquename", "")
         sub1 = o.get("@shopsubcategory1")
@@ -233,21 +248,25 @@ def main():
         if h:
             prod = (h.get("@lootlist") or "").replace("_LOOT", "")
             chance = float((h.get("seed") or {}).get("@chance", 0) or 0)
-            grow = float(h.get("@growtime", 0) or 0)
         else:
             prod = g.get("@uniquename", "")
             chance = float((g.get("offspring") or {}).get("@chance", 0) or 0)
-            grow = float(g.get("@growtime", 0) or 0)
         farm[uid] = {
             "n": names.get(uid) or uid,
             "t": int(o.get("@tier", "0") or 0),
             "k": {"farm": "cultivo", "herbgarden": "hierba", "pasture": "pasto", "kennel": "criadero"}.get(sub1, sub1),
             "c": round(chance, 4),                                    # semilla / cría devuelta sin foco
             "b": round(float(o.get("@activefarmbonus", 0) or 0), 4),  # bonus al usar foco
-            "h": round(grow / 3600, 1),                               # horas hasta cosecha / crecimiento
             "p": prod,
             "pn": names.get(prod) or prod,
         }
+        if not h:
+            extra = list(grown_products.get(prod, []))
+            meat = "T%s_MEAT" % o.get("@tier", "")
+            if o.get("@shopsubcategory3") in ("chicken", "goat", "goose", "sheep", "pig", "cow") and meat in names:
+                extra.append(meat)
+            if extra:
+                farm[uid]["x"] = [names[x] for x in extra]                # huevos, leche, carne…
 
     payload = {
         "generated": date.today().isoformat(),

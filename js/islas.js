@@ -64,8 +64,9 @@
     const devueltas = Number(l.devueltas) || 0;
     const perdidas = Math.max(0, sembrado - devueltas);
     const coste = perdidas * (Number(l.precioSemilla) || 0);
-    const ingreso = l.alimento ? 0 : (Number(l.cosechado) || 0) * (Number(l.precioVenta) || 0);
-    return { sembrado, devueltas, perdidas, sobran: Math.max(0, devueltas - sembrado), coste, ingreso };
+    const extras = U.sum(l.extras || [], (x) => (Number(x.cantidad) || 0) * (Number(x.precio) || 0));
+    const ingreso = (l.alimento ? 0 : (Number(l.cosechado) || 0) * (Number(l.precioVenta) || 0)) + extras;
+    return { sembrado, devueltas, perdidas, sobran: Math.max(0, devueltas - sembrado), coste, ingreso, extras };
   }
 
   function dayCalc(d) {
@@ -365,6 +366,7 @@
   function lineHTML(l) {
     const f = FARM[l.item];
     const animal = isAnimal(l.item);
+    const dlId = 'dlx-' + U.uid();
     return `<div class="dline" data-item="${U.esc(l.item || '')}" data-parcelas="${U.esc((l.parcelas || []).join(','))}" data-foco="${l.foco ? 1 : 0}">
       <div class="dline-head">
         <select name="item">${farmOptions(null, l.item)}</select>
@@ -382,9 +384,24 @@
         <label class="span2">Producto obtenido<input type="text" name="producto" value="${U.esc(l.producto || '')}"></label>
         <label>Cantidad obtenida${U.numInput('cosechado', l.cosechado)}</label>
         <label ${l.alimento && !animal ? 'hidden' : ''}>${ico('plata')}Precio de venta${U.numInput('precioVenta', l.precioVenta)}</label>
-        <label ${l.alimento && !animal ? 'hidden' : ''}>Ingreso<output class="out ing">0</output></label>
+        <label ${l.alimento && !animal ? 'hidden' : ''}>${animal ? 'Ingreso total' : 'Ingreso'}<output class="out ing">0</output></label>
         <p class="hint feed-note span2" ${l.alimento && !animal ? '' : 'hidden'}>Se guarda para alimentar a los animales: no cuenta como ingreso.</p>
       </div>
+      <div class="extras" ${animal ? '' : 'hidden'}>
+        <h3>Otros productos de los animales <small>(leche, huevos, carne…)</small></h3>
+        <datalist id="${dlId}">${((f && f.x) || []).map((n) => `<option value="${U.esc(n)}">`).join('')}</datalist>
+        <div class="extra-rows">${(l.extras || []).map((x) => extraRow(x, dlId)).join('')}</div>
+        <button type="button" class="btn small add-extra">+ Añadir producto</button>
+      </div>
+    </div>`;
+  }
+
+  function extraRow(x, dlId) {
+    return `<div class="grid6 extra">
+      <label class="span2">Producto<input type="text" name="xproducto" list="${dlId}" value="${U.esc(x.producto || '')}" placeholder="p. ej. Leche de vaca"></label>
+      <label>Cantidad${U.numInput('xcantidad', x.cantidad)}</label>
+      <label>${ico('plata')}Precio de venta${U.numInput('xprecio', x.precio)}</label>
+      <label>Ingreso<span class="row"><output class="out xing">0</output><button type="button" class="icon-btn del-extra" title="Quitar">✕</button></span></label>
     </div>`;
   }
 
@@ -456,8 +473,13 @@
     const form = U.$('#f-dia', el);
     const lines = U.$('#dlines', form);
 
+    const readExtras = (d) => U.$$('.extra', d).map((r) => ({
+      producto: U.$('[name=xproducto]', r).value.trim(),
+      cantidad: U.parseNum(U.$('[name=xcantidad]', r).value), precio: U.parseNum(U.$('[name=xprecio]', r).value),
+    }));
     const readLines = () => U.$$('.dline', lines).map((d) => ({
       item: U.$('[name=item]', d).value,
+      extras: isAnimal(U.$('[name=item]', d).value) ? readExtras(d).filter((x) => x.cantidad) : [],
       foco: d.dataset.foco === '1',
       alimento: !isAnimal(U.$('[name=item]', d).value) && U.$('[name=alimento]', d).checked,
       parcelas: d.dataset.parcelas ? d.dataset.parcelas.split(',') : [],
@@ -483,6 +505,10 @@
           precioSemilla: U.parseNum(U.$('[name=precioSemilla]', d).value),
           cosechado: U.parseNum(U.$('[name=cosechado]', d).value), precioVenta: U.parseNum(U.$('[name=precioVenta]', d).value),
           alimento: U.$('[name=alimento]', d).checked && !isAnimal(U.$('[name=item]', d).value),
+          extras: isAnimal(U.$('[name=item]', d).value) ? readExtras(d) : [],
+        });
+        U.$$('.extra', d).forEach((r) => {
+          U.$('.xing', r).textContent = U.fmt(U.parseNum(U.$('[name=xcantidad]', r).value) * U.parseNum(U.$('[name=xprecio]', r).value));
         });
         U.$('.perd', d).textContent = c.sobran ? `0 (sobran ${U.fmt(c.sobran)})` : U.fmt(c.perdidas);
         U.$('.coste', d).textContent = U.fmt(c.coste);
@@ -532,6 +558,17 @@
     });
     form.addEventListener('click', (e) => {
       if (e.target.closest('.del-line')) { e.target.closest('.dline').remove(); refresh(); }
+      if (e.target.closest('.del-extra')) { e.target.closest('.extra').remove(); refresh(); }
+      if (e.target.closest('.add-extra')) {
+        const d = e.target.closest('.dline');
+        const f = FARM[U.$('[name=item]', d).value];
+        const usados = readExtras(d).map((x) => x.producto);
+        const producto = ((f && f.x) || []).find((n) => !usados.includes(n)) || '';
+        const dl = U.$('datalist', d).id;
+        U.$('.extra-rows', d).insertAdjacentHTML('beforeend',
+          extraRow({ producto, precio: bucket('islaExtrasIsla', U.$('[name=islaId]', form).value)[producto] || '' }, dl));
+        refresh();
+      }
       if (e.target.closest('.del-otro')) { e.target.closest('tr').remove(); refresh(); }
       if (e.target.id === 'add-line') { lines.insertAdjacentHTML('beforeend', lineHTML({ sembrado: 9 })); refresh(); }
       if (e.target.closest('.del-comida')) { e.target.closest('tr').remove(); refresh(); }
@@ -565,6 +602,8 @@
         const pr = pi[l.item] = pi[l.item] || {};
         if (l.precioSemilla) pr.semilla = l.precioSemilla;
         if (l.precioVenta) pr.venta = l.precioVenta;
+        const px = bucket('islaExtrasIsla', isla);
+        (l.extras || []).forEach((x) => { if (x.producto && x.precio) px[x.producto] = x.precio; });
       }
       if (isNew) {
         db().islaDias.push(Object.assign({ id: U.uid(), creado: Date.now() }, o));
