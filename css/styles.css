@@ -113,14 +113,19 @@ input, select, textarea {
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); }
 input.num { text-align: right; font-variant-numeric: tabular-nums; }
 select:disabled { opacity: .7; }
-label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12.5px; margin-bottom: 8px; }
-label small { color: #7d7566; }
-label.chk { flex-direction: row; align-items: center; gap: 8px; color: var(--text); font-size: 14px; }
-label.chk input { width: auto; }
+/* El texto de la etiqueta y su nota (small) van en una sola línea; el campo, debajo */
+label { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.35; margin-bottom: 8px; }
+label > input, label > select, label > textarea, label > .row, label > .picker { margin-top: 4px; }
+label > input, label > select, label > textarea { display: block; }
+label small { color: #7d7566; font-size: 11.5px; margin-left: 4px; }
+label.chk { display: flex; flex-direction: row; align-items: center; gap: 8px; color: var(--text); font-size: 14px; }
+label.chk input { width: auto; margin-top: 0; }
 .row { display: flex; gap: 8px; align-items: center; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
-.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 12px; }
-.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 12px; }
+/* En las rejillas los campos quedan alineados por abajo aunque una etiqueta ocupe dos líneas */
+.grid2, .grid3, .grid4 { display: grid; gap: 0 12px; align-items: end; }
+.grid2 { grid-template-columns: 1fr 1fr; }
+.grid3 { grid-template-columns: repeat(3, 1fr); }
+.grid4 { grid-template-columns: repeat(4, 1fr); }
 .sub-opts { padding-left: 26px; }
 .form-foot {
   display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
@@ -133,7 +138,7 @@ label.chk input { width: auto; }
 
 .players { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .pchip {
-  flex-direction: row; align-items: center; gap: 6px; margin: 0; cursor: pointer; user-select: none;
+  display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; cursor: pointer; user-select: none;
   background: var(--bg2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; color: var(--text); font-size: 13px;
 }
 .pchip input { display: none; }
@@ -202,7 +207,7 @@ label.chk input { width: auto; }
 .rend-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 10px; }
 .rend-grid > div { background: var(--bg2); border-radius: 8px; padding: 10px 12px; }
 
-.filters { display: flex; gap: 12px; flex-wrap: wrap; padding: 12px 14px 4px; }
+.filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; padding: 12px 14px 4px; }
 .filters label { min-width: 160px; flex: 1; }
 
 /* ---------- Avisos ---------- */
@@ -286,3 +291,15 @@ label.chk input { width: auto; }
   .inv-add-grid { grid-template-columns: 1fr 1fr; }
   .inv-add-grid .picker { grid-column: 1 / -1; }
 }
+
+/* ---------- Alineación uniforme ---------- */
+input:not([type=checkbox]):not([type=radio]):not([type=file]), select { height: 36px; }
+#c-res input { height: 30px; }
+.btn { white-space: nowrap; justify-content: center; }
+.row > input, .row > select { flex: 1; }
+.row > .btn { flex: none; }
+.death { align-items: flex-end; }
+.death label.chk { min-height: 36px; margin-bottom: 8px; }
+.inv-add-grid .btn, .quick-cost .btn { height: 36px; }
+.page-head .actions select { width: auto; min-width: 170px; }
+.page-head { align-items: center; }
