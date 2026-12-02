@@ -35,14 +35,14 @@ En los formularios, la tecla Enter no guarda: solo se guarda con el botón **Gua
 
 ### Islas
 - Añade tus islas con nombre, nivel (1–6) y número de parcelas (16 al nivel 6; para niveles más bajos pon las que tengas).
-- Cuadrícula de parcelas: selecciona una o varias y define el tipo (granja, huerto de hierbas, pasto, criadero, edificio o vacía), qué hay plantado o criando, la cantidad (9 por defecto), si usas foco y cuándo se plantó. Las parcelas listas para cosechar se marcan en verde.
-- Casilla **Tengo premium**: los animales tardan la mitad en crecer. En granjas y huertos puedes marcar que la cosecha es **para alimentar a tus animales**: no se vende y no cuenta como ingreso (las semillas perdidas sí cuentan como gasto).
-- **Registro diario por isla** (cada isla puede tener su ciudad): se rellena con las parcelas listas de esa isla, agrupadas por semilla o cría, con las semillas/crías recuperadas según la media del juego (con o sin foco). Ajustas lo que te dio el juego, el precio de la semilla/cría, lo cosechado y su precio de venta, y otros gastos. Calcula las semillas y crías perdidas, lo que cuesta reponerlas, los ingresos y el **beneficio neto del día**. Recuerda los últimos precios de cada isla, porque dependen del mercado de su ciudad. Apartado **Comida comprada para los animales** (cultivos o hierbas comprados además de los cosechados, o toda la comida si no cultivas): producto, cantidad y precio por unidad, que cuenta como gasto diario.
+- Cuadrícula de parcelas: selecciona una o varias y define el tipo (granja, huerto de hierbas, pasto, criadero, edificio o vacía), qué hay plantado o criando, la cantidad (9 por defecto)y si usas foco. Sirve para rellenar el registro diario; la web no controla tiempos de cosecha.
+- En granjas y huertos puedes marcar que la cosecha es **para alimentar a tus animales**: no se vende y no cuenta como ingreso (las semillas perdidas sí cuentan como gasto).
+- **Registro diario por isla** (cada isla puede tener su ciudad): se rellena con las parcelas configuradas en esa isla (quitas las que no hayas cosechado), agrupadas por semilla o cría, con las semillas/crías recuperadas según la media del juego (con o sin foco). Ajustas lo que te dio el juego, el precio de la semilla/cría, lo cosechado y su precio de venta, y otros gastos. Calcula las semillas y crías perdidas, lo que cuesta reponerlas, los ingresos y el **beneficio neto del día**. Recuerda los últimos precios de cada isla, porque dependen del mercado de su ciudad. Apartado **Comida comprada para los animales** (cultivos o hierbas comprados además de los cosechados, o toda la comida si no cultivas): producto, cantidad y precio por unidad, que cuenta como gasto diario.
 - Resumen por 7 días, 30 días o desde siempre, con un gráfico de ingresos y gastos por día.
 - El resumen y el registro se pueden filtrar por isla. Los registros antiguos sin isla aparecen como «Sin isla asignada» y se les puede asignar una isla al editarlos.
 
 ## Datos del juego
-Las probabilidades de recuperar semillas y crías, el bonus de foco y los tiempos de crecimiento también salen del volcado del juego.
+Las probabilidades de recuperar semillas y críasy el bonus de foco también salen del volcado del juego.
 Las recetas, los tiers, los encantamientos y los nombres en español salen del volcado del cliente del juego
 [ao-data/ao-bin-dumps](https://github.com/ao-data/ao-bin-dumps), que se actualiza con cada parche.
 Para regenerar `data/items-data.js` después de una actualización del juego:
