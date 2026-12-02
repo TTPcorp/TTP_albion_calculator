@@ -369,3 +369,4 @@ output.ing { color: var(--pos); }
 .page-head .actions label.prem { margin: 0 8px 0 0; font-size: 13px; }
 .dline-head label.small-chk { margin: 0; font-size: 13px; white-space: nowrap; }
 .grid6 .feed-note { align-self: center; margin: 0 0 12px; }
+.card .stats.stats-2nd { margin-bottom: 16px; }

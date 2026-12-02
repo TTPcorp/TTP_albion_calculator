@@ -84,8 +84,9 @@
     const ingresos = U.sum(ls, (x) => x.ingreso);
     const semillas = U.sum(ls, (x) => x.coste);
     const otros = U.sum(d.otros || [], (x) => x.importe);
+    const comida = U.sum(d.comida || [], (x) => (Number(x.cantidad) || 0) * (Number(x.precio) || 0));
     return {
-      ingresos, semillas, otros, neto: ingresos - semillas - otros,
+      ingresos, semillas, otros, comida, neto: ingresos - semillas - comida - otros,
       semPerdidas: U.sum(ls.filter((x) => !x.animal), (x) => x.perdidas),
       criasPerdidas: U.sum(ls.filter((x) => x.animal), (x) => x.perdidas),
       alimento: U.sum((d.lineas || []).filter((l) => l.alimento), (l) => Number(l.cosechado) || 0),
@@ -135,20 +136,21 @@
         <div class="card-head"><h2>Resumen · ${PERIODOS[per]}</h2>
           <div class="seg">${Object.entries(PERIODOS).map(([k, l]) => `<button type="button" data-per="${k}" class="${per === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
         <div class="stats">
-          <div class="stat"><span>Días registrados</span><b>${dias.length}</b></div>
           <div class="stat"><span>${ico('plata')}Ingresos</span><b>${U.fmt(U.sum(cs, (c) => c.ingresos))}</b></div>
           <div class="stat"><span>${ico('plata')}Compra de semillas/crías</span><b>${U.fmt(U.sum(cs, (c) => c.semillas))}</b></div>
+          <div class="stat"><span>${ico('plata')}Comida comprada</span><b>${U.fmt(U.sum(cs, (c) => c.comida))}</b></div>
           <div class="stat"><span>${ico('plata')}Otros gastos</span><b>${U.fmt(U.sum(cs, (c) => c.otros))}</b></div>
           <div class="stat"><span>${ico('plata')}Beneficio neto</span><b class="${U.sum(cs, (c) => c.neto) < 0 ? 'neg' : 'pos'}">${U.fmtSigned(U.sum(cs, (c) => c.neto))}</b></div>
         </div>
-        <div class="stats stats-4">
+        <div class="stats stats-2nd">
+          <div class="stat"><span>Días registrados</span><b>${dias.length}</b></div>
           <div class="stat"><span>Semillas perdidas</span><b>${U.fmt(U.sum(cs, (c) => c.semPerdidas))}</b></div>
           <div class="stat"><span>Crías perdidas</span><b>${U.fmt(U.sum(cs, (c) => c.criasPerdidas))}</b></div>
           <div class="stat"><span>Beneficio medio por día</span><b>${dias.length ? U.fmtSigned(U.sum(cs, (c) => c.neto) / dias.length) : '—'}</b></div>
           <div class="stat"><span>Parcelas listas ahora</span><b>${listas}</b></div>
         </div>
         <h3>Ingresos y gastos por día</h3>
-        <div class="legend"><span><i class="sw s-gain"></i>Ingresos</span><span><i class="sw s-loss"></i>Semillas, crías y otros gastos</span></div>
+        <div class="legend"><span><i class="sw s-gain"></i>Ingresos</span><span><i class="sw s-loss"></i>Semillas, crías, comida y otros gastos</span></div>
         <div class="chart-box" id="ch-islas"></div>
       </section>
 
@@ -158,11 +160,11 @@
 
       <h2>Registro diario</h2>
       ${dias.length ? `<div class="table-wrap"><table class="tbl hover">
-        <thead><tr><th>Fecha</th><th>Productos</th><th class="r">Ingresos</th><th class="r">Semillas/crías</th><th class="r">Otros</th><th class="r">Neto</th><th class="r">Perdidas</th></tr></thead>
+        <thead><tr><th>Fecha</th><th>Productos</th><th class="r">Ingresos</th><th class="r">Semillas/crías</th><th class="r">Comida</th><th class="r">Otros</th><th class="r">Neto</th><th class="r">Perdidas</th></tr></thead>
         <tbody>${dias.map((d, i) => `<tr data-go="#/islas/dia/${d.id}" tabindex="0">
           <td>${U.fmtDate(d.fecha)} <span class="muted small">${d.hora || ''}</span></td>
           <td>${(d.lineas || []).slice(0, 4).map((l) => `<span class="chip">${U.esc(farmName(l.item))}</span>`).join('')}${(d.lineas || []).length > 4 ? `<span class="chip muted">+${d.lineas.length - 4}</span>` : ''}</td>
-          <td class="r">${U.fmt(cs[i].ingresos)}</td><td class="r">${U.fmt(cs[i].semillas)}</td><td class="r">${U.fmt(cs[i].otros)}</td>
+          <td class="r">${U.fmt(cs[i].ingresos)}</td><td class="r">${U.fmt(cs[i].semillas)}</td><td class="r">${U.fmt(cs[i].comida)}</td><td class="r">${U.fmt(cs[i].otros)}</td>
           <td class="r"><b class="${cs[i].neto < 0 ? 'neg' : 'pos'}">${U.fmtSigned(cs[i].neto)}</b></td>
           <td class="r">${cs[i].semPerdidas + cs[i].criasPerdidas ? `${U.fmt(cs[i].semPerdidas)} sem. · ${U.fmt(cs[i].criasPerdidas)} crías` : '—'}</td></tr>`).join('')}</tbody>
       </table></div>` : '<p class="empty">Todavía no hay días registrados en este periodo.</p>'}`;
@@ -201,7 +203,7 @@
       const i = Math.floor((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - first) / 86400e3);
       if (i < 0 || i >= n) continue;
       const c = dayCalc(d);
-      up[i] += c.ingresos; down[i] += c.semillas + c.otros;
+      up[i] += c.ingresos; down[i] += c.semillas + c.comida + c.otros;
     }
     Charts.gainLoss(box, { labels, tips, up, down, upName: 'Ingresos', downName: 'Gastos' });
   }
@@ -405,15 +407,31 @@
     </div>`;
   }
 
+  /** Nombres de cultivos y hierbas que sirven de comida para los animales */
+  function foodNames() {
+    const set = new Set();
+    Object.values(FARM).filter((f) => f.k === 'cultivo' || f.k === 'hierba').sort((a, b) => a.t - b.t)
+      .forEach((f) => set.add(f.pn));
+    return [...set];
+  }
+
+  function comidaRow(x) {
+    return `<tr class="comida"><td><input type="text" name="cproducto" list="dl-comida" value="${U.esc(x.producto || '')}" placeholder="p. ej. Maíz"></td>
+      <td>${U.numInput('ccantidad', x.cantidad, 'placeholder="0"')}</td>
+      <td>${U.numInput('cprecio', x.precio, 'placeholder="0"')}</td>
+      <td class="r"><output class="ccoste">0</output></td>
+      <td><button type="button" class="icon-btn del-comida" title="Quitar">✕</button></td></tr>`;
+  }
+
   function otroRow(x) {
-    return `<tr class="otro"><td><input type="text" name="concepto" value="${U.esc(x.concepto || 'Comida para animales')}"></td>
+    return `<tr class="otro"><td><input type="text" name="concepto" value="${U.esc(x.concepto || '')}" placeholder="p. ej. transporte"></td>
       <td>${U.numInput('importe', x.importe, 'placeholder="0"')}</td>
       <td><button type="button" class="icon-btn del-otro" title="Quitar">✕</button></td></tr>`;
   }
 
   function renderDia(el, dia) {
     const isNew = !dia;
-    const v = dia || { fecha: U.today(), hora: U.nowTime(), lineas: prefillLines(false), otros: [], notas: '' };
+    const v = dia || { fecha: U.today(), hora: U.nowTime(), lineas: prefillLines(false), comida: [], otros: [], notas: '' };
     const sinListas = isNew && !v.lineas.length;
 
     el.innerHTML = `
@@ -429,6 +447,13 @@
         ${sinListas ? `<p class="muted small">No hay parcelas listas ahora mismo. <button type="button" class="btn small" id="fill-all">Rellenar con todas las parcelas</button></p>` : ''}
         <div id="dlines">${v.lineas.map(lineHTML).join('')}</div>
         <button type="button" class="btn small" id="add-line">+ Añadir semilla o cría</button>
+
+        <h2>Comida comprada para los animales</h2>
+        <p class="hint">Cultivos o hierbas que has tenido que comprar además de lo cosechado en tus islas (o toda la comida, si no la cultivas tú). Cuenta como gasto del día.</p>
+        <datalist id="dl-comida">${foodNames().map((n) => `<option value="${U.esc(n)}">`).join('')}</datalist>
+        <table class="tbl edit" id="tb-comida"><thead><tr><th>Producto</th><th>Cantidad</th><th>Precio por unidad</th><th class="r">Coste</th><th></th></tr></thead>
+          <tbody>${(v.comida || []).map(comidaRow).join('')}</tbody></table>
+        <button type="button" class="btn small" id="add-comida">+ Añadir comida comprada</button>
 
         <h2>Otros gastos del día</h2>
         <table class="tbl edit" id="tb-otros"><thead><tr><th>Concepto</th><th>Importe</th><th></th></tr></thead>
@@ -459,6 +484,10 @@
       cosechado: U.parseNum(U.$('[name=cosechado]', d).value),
       precioVenta: U.parseNum(U.$('[name=precioVenta]', d).value),
     })).filter((l) => l.item);
+    const readComida = () => U.$$('tr.comida', form).map((tr) => ({
+      producto: U.$('[name=cproducto]', tr).value.trim(),
+      cantidad: U.parseNum(U.$('[name=ccantidad]', tr).value), precio: U.parseNum(U.$('[name=cprecio]', tr).value),
+    })).filter((x) => x.cantidad);
     const readOtros = () => U.$$('tr.otro', form).map((tr) => ({
       concepto: U.$('[name=concepto]', tr).value.trim(), importe: U.parseNum(U.$('[name=importe]', tr).value),
     })).filter((x) => x.importe);
@@ -475,10 +504,14 @@
         U.$('.coste', d).textContent = U.fmt(c.coste);
         U.$('.ing', d).textContent = U.fmt(c.ingreso);
       });
-      const c = dayCalc({ lineas: readLines(), otros: readOtros() });
+      U.$$('tr.comida', form).forEach((tr) => {
+        U.$('.ccoste', tr).textContent = U.fmt(U.parseNum(U.$('[name=ccantidad]', tr).value) * U.parseNum(U.$('[name=cprecio]', tr).value));
+      });
+      const c = dayCalc({ lineas: readLines(), comida: readComida(), otros: readOtros() });
       U.$('#dres', form).innerHTML = `
         <div><span>${ico('plata')}Ingresos</span><b>${U.fmt(c.ingresos)}</b></div>
         <div><span>${ico('plata')}Compra de semillas/crías</span><b class="neg">${U.fmt(c.semillas)}</b></div>
+        <div><span>${ico('plata')}Comida comprada</span><b class="neg">${U.fmt(c.comida)}</b></div>
         <div><span>${ico('plata')}Otros gastos</span><b class="neg">${U.fmt(c.otros)}</b></div>
         <div class="hl"><span>${ico('plata')}Beneficio neto del día</span><b>${U.fmtSigned(c.neto)}</b></div>
         <div><span>Semillas perdidas</span><b>${U.fmt(c.semPerdidas)}</b></div>
@@ -513,6 +546,14 @@
       if (e.target.closest('.del-line')) { e.target.closest('.dline').remove(); refresh(); }
       if (e.target.closest('.del-otro')) { e.target.closest('tr').remove(); refresh(); }
       if (e.target.id === 'add-line') { lines.insertAdjacentHTML('beforeend', lineHTML({ sembrado: 9 })); refresh(); }
+      if (e.target.closest('.del-comida')) { e.target.closest('tr').remove(); refresh(); }
+      if (e.target.id === 'add-comida') {
+        const prev = readComida().slice(-1)[0] || {};
+        const producto = prev.producto || db().ajustes.islaComidaUltimo || '';
+        const precio = (db().ajustes.islaComida || {})[producto] || '';
+        U.$('#tb-comida tbody', form).insertAdjacentHTML('beforeend', comidaRow({ producto, precio }));
+        refresh();
+      }
       if (e.target.id === 'add-otro') { U.$('#tb-otros tbody', form).insertAdjacentHTML('beforeend', otroRow({})); refresh(); }
       if (e.target.id === 'fill-all') {
         lines.innerHTML = prefillLines(true).map(lineHTML).join('');
@@ -524,11 +565,15 @@
     U.onSave(form, () => {
       const lineas = readLines();
       const otros = readOtros();
-      if (!lineas.length && !otros.length) { alert('Añade al menos una semilla, cría o gasto.'); return; }
+      const comida = readComida();
+      if (!lineas.length && !otros.length && !comida.length) { alert('Añade al menos una semilla, cría o gasto.'); return; }
       const o = {
         fecha: U.$('[name=fecha]', form).value || U.today(), hora: U.$('[name=hora]', form).value || '',
-        lineas: lineas, otros: otros, notas: U.$('[name=notas]', form).value,
+        lineas: lineas, comida: comida, otros: otros, notas: U.$('[name=notas]', form).value,
       };
+      const cp = db().ajustes.islaComida = db().ajustes.islaComida || {};
+      comida.forEach((x) => { if (x.producto && x.precio) cp[x.producto] = x.precio; });
+      if (comida.length && comida[comida.length - 1].producto) db().ajustes.islaComidaUltimo = comida[comida.length - 1].producto;
       // recordar precios para la próxima vez
       for (const l of lineas) {
         const pr = db().ajustes.islaPrecios[l.item] = db().ajustes.islaPrecios[l.item] || {};
