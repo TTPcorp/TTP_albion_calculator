@@ -19,9 +19,21 @@
     { id: 'dragones', label: 'Dragones', grupo: 'PvP', kind: 'pvp', zona: true },
     { id: 'gank', label: 'Gank', grupo: 'PvP', kind: 'pvp' },
     { id: 'openworld', label: 'Open world', grupo: 'PvP', kind: 'pvp' },
+    { id: 'mists1', label: 'Mists 1v1', grupo: 'PvP', kind: 'pvp', solo: true },
+    { id: 'mists2', label: 'Mists 2v2', grupo: 'PvP', kind: 'pvp', companeros: 1 },
   ];
   const TBY = Object.fromEntries(TIPOS.map((t) => [t.id, t]));
   const ZONAS = { negra: 'Zona negra', naranja: 'Zona naranja' };
+
+  /** ¿Se hizo en zona negra? En Dragones lo indica el selector de zona; en el resto, la casilla */
+  function isNegra(a) {
+    const t = TBY[a.tipo] || {};
+    return t.zona ? a.zona === 'negra' : !!a.zonaNegra;
+  }
+
+  function ico(name) {
+    return `<img class="ico" src="img/${name}.png" alt="">`;
+  }
 
   function db() { return Store.data; }
   function player(id) { return db().jugadores.find((p) => p.id === id); }
@@ -44,6 +56,9 @@
     }
     r.perdida = perdida;
     r.muerte = !!a.muerte;
+    r.negra = isNegra(a);
+    r.poderio = r.negra ? Number(a.poderio) || 0 : 0;
+    r.valor = r.negra ? Number(a.puntosValor) || 0 : 0;
     r.neto = r.mia - perdida;
     return r;
   }
@@ -157,6 +172,7 @@
     const bits = [];
     if (t.kind === 'mazmorra' && a.nivel) bits.push(U.tierLabel(a.nivel, a.nivelEnc));
     if (t.zona && a.zona) bits.push(ZONAS[a.zona]);
+    else if (a.zonaNegra) bits.push('Zona negra');
     return bits.join(' · ');
   }
 
@@ -194,12 +210,16 @@
         <h2>Estadísticas · ${PERIODOS[f.periodo]}</h2>
         <div class="stats">
           <div class="stat"><span>Actividades</span><b>${list.length}</b></div>
-          <div class="stat"><span>Plata ganada</span><b>${U.fmt(U.sum(cs, (c) => c.mia))}</b></div>
-          <div class="stat"><span>Plata perdida</span><b>${U.fmt(U.sum(cs, (c) => c.perdida))}</b></div>
-          <div class="stat"><span>Balance neto</span><b class="${U.sum(cs, (c) => c.neto) < 0 ? 'neg' : 'pos'}">${U.fmtSigned(U.sum(cs, (c) => c.neto))}</b></div>
+          <div class="stat"><span>${ico('plata')}Plata ganada</span><b>${U.fmt(U.sum(cs, (c) => c.mia))}</b></div>
+          <div class="stat"><span>${ico('plata')}Plata perdida</span><b>${U.fmt(U.sum(cs, (c) => c.perdida))}</b></div>
+          <div class="stat"><span>${ico('plata')}Balance neto</span><b class="${U.sum(cs, (c) => c.neto) < 0 ? 'neg' : 'pos'}">${U.fmtSigned(U.sum(cs, (c) => c.neto))}</b></div>
           <div class="stat"><span>Muertes</span><b>${cs.filter((c) => c.muerte).length}</b></div>
-          <div class="stat"><span>Fama</span><b>${U.fmt(U.sum(cs, (c) => c.fama))}</b></div>
-          <div class="stat"><span>Credi-fama</span><b>${U.fmt(U.sum(cs, (c) => c.crefi))}</b></div>
+        </div>
+        <div class="stats stats-4">
+          <div class="stat"><span>${ico('fama')}Fama</span><b>${U.fmt(U.sum(cs, (c) => c.fama))}</b></div>
+          <div class="stat"><span>${ico('credifama')}Credi-fama</span><b>${U.fmt(U.sum(cs, (c) => c.crefi))}</b></div>
+          <div class="stat"><span>${ico('poderio')}Poderío</span><b>${U.fmt(U.sum(cs, (c) => c.poderio))}</b></div>
+          <div class="stat"><span>${ico('valor')}Puntos de valor</span><b>${U.fmt(U.sum(cs, (c) => c.valor))}</b></div>
         </div>
         <div class="charts">
           <div>
@@ -215,7 +235,7 @@
         </div>
       </section>
       ${list.length ? `<div class="table-wrap"><table class="tbl hover">
-        <thead><tr><th>Fecha</th><th>Actividad</th><th>Detalle</th><th>Con</th><th class="r">Botín total</th><th class="r">Por persona</th><th class="r">Mi parte</th><th class="r">Perdido</th><th class="r">Fama</th></tr></thead>
+        <thead><tr><th>Fecha</th><th>Actividad</th><th>Detalle</th><th>Con</th><th class="r">Botín total</th><th class="r">Por persona</th><th class="r">${ico('plata')}Mi parte</th><th class="r">Perdido</th><th class="r">${ico('fama')}Fama</th></tr></thead>
         <tbody>${list.map((a, i) => `<tr data-go="#/actividades/${a.id}" tabindex="0">
           <td>${U.fmtDate(a.fecha)}${a.hora ? ` <span class="muted small">${a.hora}</span>` : ''}</td>
           <td><span class="tag tag-${(TBY[a.tipo] || {}).grupo === 'PvP' ? 'pvp' : 'pve'}">${U.esc((TBY[a.tipo] || {}).label || a.tipo)}</span></td>
@@ -243,7 +263,7 @@
   /* ---------- Editor ---------- */
   function renderEditor(el, a) {
     const isNew = !a;
-    const v = a ? Object.assign({}, a) : { tipo: 'grupal', fecha: U.today(), hora: U.nowTime(), participantes: [], nivel: 6, nivelEnc: 0, zona: 'negra' };
+    const v = a ? Object.assign({}, a) : { tipo: 'grupal', fecha: U.today(), hora: U.nowTime(), participantes: [], nivel: 6, nivelEnc: 0, zona: 'negra', zonaNegra: false };
     let selected = new Set(v.participantes || []);
 
     el.innerHTML = `
@@ -259,25 +279,33 @@
           <label class="k-zona">Zona<select name="zona">${Object.entries(ZONAS).map(([k, l]) => `<option value="${k}" ${v.zona === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         </div>
 
+        <div class="grid4">
+          <label class="chk k-negrachk"><input type="checkbox" name="zonaNegra" ${v.zonaNegra ? 'checked' : ''}> Hecha en zona negra</label>
+          <label class="k-negra">${ico('poderio')}Poderío${U.numInput('poderio', v.poderio)}</label>
+          <label class="k-negra">${ico('valor')}Puntos de valor${U.numInput('puntosValor', v.puntosValor)}</label>
+        </div>
+
         <div class="grid4 k-mazmorra">
-          <label>Fama${U.numInput('fama', v.fama)}</label>
-          <label>Credi-fama${U.numInput('crefiFama', v.crefiFama)}</label>
-          <label>Plata del suelo <small>(solo mía)</small>${U.numInput('plataSuelo', v.plataSuelo)}</label>
-          <label>Plata de botín <small>(se reparte)</small>${U.numInput('plataBotin', v.plataBotin)}</label>
+          <label>${ico('fama')}Fama${U.numInput('fama', v.fama)}</label>
+          <label>${ico('credifama')}Credi-fama${U.numInput('crefiFama', v.crefiFama)}</label>
+          <label>${ico('plata')}Plata del suelo <small>(solo mía)</small>${U.numInput('plataSuelo', v.plataSuelo)}</label>
+          <label>${ico('plata')}Plata de botín <small>(se reparte)</small>${U.numInput('plataBotin', v.plataBotin)}</label>
         </div>
         <div class="grid4 k-botin">
-          <label>Botín total${U.numInput('botin', v.botin)}</label>
+          <label>${ico('plata')}Botín total${U.numInput('botin', v.botin)}</label>
         </div>
 
         <div class="death">
           <label class="chk"><input type="checkbox" name="muerte" ${v.muerte ? 'checked' : ''}> He muerto en esta actividad</label>
-          <label class="k-muerte">Plata perdida${U.numInput('plataPerdida', v.plataPerdida, 'placeholder="Valor del equipo / botín perdido"')}</label>
+          <label class="k-muerte">${ico('plata')}Plata perdida${U.numInput('plataPerdida', v.plataPerdida, 'placeholder="Valor del equipo / botín perdido"')}</label>
         </div>
 
-        <h2>Con quién</h2>
-        <p class="hint">Tú cuentas siempre en el reparto. Marca a los compañeros que han participado.</p>
-        <div class="players" id="pl"></div>
-        <div class="row add-player"><input type="text" id="np" placeholder="Nombre de un jugador nuevo"><button type="button" class="btn small" id="np-add">+ Añadir jugador</button></div>
+        <div class="k-party">
+          <h2>Con quién</h2>
+          <p class="hint" id="party-hint"></p>
+          <div class="players" id="pl"></div>
+          <div class="row add-player"><input type="text" id="np" placeholder="Nombre de un jugador nuevo"><button type="button" class="btn small" id="np-add">+ Añadir jugador</button></div>
+        </div>
 
         <div class="calc-box" id="res"></div>
 
@@ -304,6 +332,8 @@
         participantes: Array.from(selected), notas: fd.get('notas') || '',
       };
       const t = TBY[o.tipo];
+      if (t.solo) o.participantes = [];
+      if (!t.zona) o.zonaNegra = !!fd.get('zonaNegra');
       if (t.kind === 'mazmorra') {
         o.nivel = Number(fd.get('nivel')); o.nivelEnc = Number(fd.get('nivelEnc'));
         o.fama = U.parseNum(fd.get('fama')); o.crefiFama = U.parseNum(fd.get('crefiFama'));
@@ -313,6 +343,7 @@
       }
       if (t.zona) o.zona = fd.get('zona');
       if (o.muerte) o.plataPerdida = U.parseNum(fd.get('plataPerdida'));
+      if (isNegra(o)) { o.poderio = U.parseNum(fd.get('poderio')); o.puntosValor = U.parseNum(fd.get('puntosValor')); }
       return o;
     };
 
@@ -323,17 +354,26 @@
       U.$$('.k-botin', form).forEach((x) => (x.hidden = t.kind === 'mazmorra'));
       U.$$('.k-zona', form).forEach((x) => (x.hidden = !t.zona));
       U.$('.k-muerte', form).hidden = !U.$('[name=muerte]', form).checked;
-      const c = calc(read());
+      U.$('.k-negrachk', form).hidden = !!t.zona;
+      const o = read();
+      U.$$('.k-negra', form).forEach((x) => (x.hidden = !isNegra(o)));
+      U.$('.k-party', form).hidden = !!t.solo;
+      U.$('#party-hint', form).textContent = t.companeros
+        ? `Elige a tu compañero (${t.companeros}).`
+        : 'Tú cuentas siempre en el reparto. Marca a los compañeros que han participado.';
+      const c = calc(o);
+      const extra = c.negra ? `<div><span>${ico('poderio')}Poderío</span><b>${U.fmt(c.poderio)}</b></div>
+           <div><span>${ico('valor')}Puntos de valor</span><b>${U.fmt(c.valor)}</b></div>` : '';
       const loss = c.muerte ? `<div><span>− Plata perdida</span><b class="neg">${U.fmt(c.perdida)}</b></div>
            <div class="hl"><span>Mi balance neto</span><b>${U.fmtSigned(c.neto)}</b></div>` : '';
       U.$('#res', form).innerHTML = t.kind === 'mazmorra'
         ? `<div><span>Participantes</span><b>${c.n}</b></div>
            <div><span>Botín ÷ ${c.n}</span><b>${U.fmt(c.porPersona)}</b></div>
            <div><span>+ Plata del suelo</span><b>${U.fmt(c.mia - c.porPersona)}</b></div>
-           <div class="hl"><span>Mi plata total</span><b>${U.fmt(c.mia)}</b></div>${loss}`
+           <div class="hl"><span>${ico('plata')}Mi plata total</span><b>${U.fmt(c.mia)}</b></div>${loss}${extra}`
         : `<div><span>Participantes</span><b>${c.n}</b></div>
            <div><span>Botín total</span><b>${U.fmt(c.total)}</b></div>
-           <div class="hl"><span>Parte por persona</span><b>${U.fmt(c.porPersona)}</b></div>${loss}`;
+           <div class="hl"><span>${ico('plata')}Parte por persona</span><b>${U.fmt(c.porPersona)}</b></div>${loss}${extra}`;
     };
 
     form.addEventListener('input', refresh);
@@ -357,6 +397,11 @@
 
     U.onSave(form, () => {
       const o = read();
+      const tt = TBY[o.tipo];
+      if (tt.companeros && o.participantes.length !== tt.companeros) {
+        alert(`En ${tt.label} tienes que elegir ${tt.companeros === 1 ? 'a tu compañero' : tt.companeros + ' compañeros'} (has marcado ${o.participantes.length}).`);
+        return;
+      }
       if (isNew) {
         a = Object.assign({ id: U.uid(), creado: Date.now() }, o);
         db().actividades.push(a);

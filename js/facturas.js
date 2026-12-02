@@ -132,9 +132,9 @@
 
       <div class="stats">
         <div class="stat"><span>Operaciones</span><b>${shown.length}</b></div>
-        <div class="stat"><span>Invertido</span><b>${U.fmt(U.sum(totals, (t) => t.costeTotal))}</b></div>
-        <div class="stat"><span>Vendido</span><b>${U.fmt(U.sum(totals, (t) => t.ventas))}</b></div>
-        <div class="stat"><span>Beneficio (operaciones cerradas)</span><b class="${sign(benef)}">${U.fmtSigned(benef)}</b></div>
+        <div class="stat"><span><img class="ico" src="img/plata.png" alt="">Invertido</span><b>${U.fmt(U.sum(totals, (t) => t.costeTotal))}</b></div>
+        <div class="stat"><span><img class="ico" src="img/plata.png" alt="">Vendido</span><b>${U.fmt(U.sum(totals, (t) => t.ventas))}</b></div>
+        <div class="stat"><span><img class="ico" src="img/plata.png" alt="">Beneficio (operaciones cerradas)</span><b class="${sign(benef)}">${U.fmtSigned(benef)}</b></div>
       </div>
 
       <div class="op-list">

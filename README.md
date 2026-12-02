@@ -19,7 +19,8 @@ Es una web local: **abre `index.html` en el navegador**, sin instalar nada. Los 
 ### Actividades
 - PvE con fama: **Mazmorra grupal, estática y cofres azules y dorados de los Caminos** (nivel, fama, credi-fama, plata del suelo y plata de botín). El botín se divide entre los participantes y a tu parte se suma la plata del suelo.
 - **Farmeo**: botín total y parte por persona.
-- PvP: **Corruptas, Hellgates, Caminos, Facción, Bajadas, Dragones (zona negra/naranja), Gank, Open world**: botín y parte por persona.
+- PvP: **Corruptas, Hellgates, Caminos, Facción, Bajadas, Dragones (zona negra/naranja), Gank, Open world, Mists 1v1 (en solitario) y Mists 2v2 (con un compañero)**: botín y parte por persona.
+- Casilla de **zona negra** en todas las actividades; en zona negra se apuntan también el **poderío** y los **puntos de valor**.
 - En todas las actividades: **muerte** con la plata perdida, y fecha y hora que se rellenan solas al crearla.
 - **Estadísticas** con gráfico de plata ganada/perdida y de progreso de fama y credi-fama, filtrables por 24 h, 7 días, 30 días o desde siempre.
 - Lista de **jugadores** reutilizable, con filtros por tipo y jugador.

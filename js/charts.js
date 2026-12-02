@@ -15,7 +15,7 @@
   /** Escala con marcas redondas: devuelve {top, bottom, step} */
   function scale(up, down) {
     const span = Math.max(1, up + down);
-    const step = niceMax(span / 4);
+    const step = Math.max(1, niceMax(span / 4));
     return { top: Math.max(step, Math.ceil(up / step) * step), bottom: -Math.ceil(down / step) * step, step: step };
   }
 
