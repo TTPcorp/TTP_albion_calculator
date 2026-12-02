@@ -10,8 +10,13 @@
   /* ---------- Cálculos ---------- */
   function lineTotal(l) { return (Number(l.cantidad) || 0) * (Number(l.precio) || 0); }
 
+  /** Busca una entrada del inventario: sobrante de una venta ("opId:sobId") o añadida a mano ("inv:id") */
   function findLeftover(ref) {
     const [opId, sobId] = String(ref).split(':');
+    if (opId === 'inv') {
+      const e = (db().inventario || []).find((x) => x.id === sobId);
+      return e ? { op: null, sob: e } : null;
+    }
     const op = findOp(opId);
     if (!op || !op.venta) return null;
     const sob = (op.venta.sobrantes || []).find((s) => s.id === sobId);
@@ -35,7 +40,20 @@
         out.push({ ref: ref, op: op, sob: s, total: total, usado: usado, disponible: total - usado });
       }
     }
+    for (const e of db().inventario || []) {
+      const ref = 'inv:' + e.id;
+      const total = Number(e.cantidad) || 0;
+      const usado = used[ref] || 0;
+      out.push({ ref: ref, op: null, sob: e, total: total, usado: usado, disponible: total - usado });
+    }
     return out;
+  }
+
+  function originLabel(p) {
+    return p.op ? opTitle(p.op) : (p.sob.origen || 'Añadido a mano');
+  }
+  function originHTML(p) {
+    return p.op ? `<a href="#/facturas/${p.op.id}">${U.esc(opTitle(p.op))}</a>` : U.esc(originLabel(p));
   }
 
   function calc(op) {
@@ -124,20 +142,57 @@
         ${shown.map((op, i) => opRow(op, totals[i])).join('') || `<p class="empty">Todavía no hay facturas. Crea la primera factura de compra.</p>`}
       </div>
 
-      <details class="card" ${pool.length ? 'open' : ''}>
-        <summary><h2>Inventario de sobrantes disponibles (${pool.length})</h2></summary>
-        ${pool.length ? `<table class="tbl">
-          <thead><tr><th>Recurso</th><th class="r">Disponible</th><th class="r">Valor unit.</th><th class="r">Valor total</th><th>Procede de</th></tr></thead>
+      <details class="card" id="inv" open>
+        <summary><h2>Inventario (${pool.length})</h2></summary>
+        <p class="hint">Recursos disponibles para usar en tus facturas de compra: los sobrantes de tus ventas y lo que añadas a mano (por ejemplo, lo que farmeas).</p>
+        ${pool.length ? `<div class="table-wrap"><table class="tbl">
+          <thead><tr><th>Recurso</th><th class="r">Disponible</th><th class="r">Valor unit.</th><th class="r">Valor total</th><th>Procede de</th><th></th></tr></thead>
           <tbody>${pool.map((p) => `<tr>
             <td>${U.tierLabel(p.sob.t, p.sob.e)} ${U.esc(D.lineName(p.sob))}</td>
             <td class="r">${U.fmt(p.disponible)} <span class="muted">/ ${U.fmt(p.total)}</span></td>
             <td class="r">${U.fmt(p.sob.valor, 2)}</td>
             <td class="r">${U.fmt(p.disponible * (Number(p.sob.valor) || 0))}</td>
-            <td><a href="#/facturas/${p.op.id}">${U.esc(opTitle(p.op))}</a></td></tr>`).join('')}</tbody></table>`
-          : '<p class="muted">No hay recursos sobrantes pendientes de usar. Se añaden desde la factura de venta.</p>'}
+            <td>${originHTML(p)}${p.sob.fecha ? ` <span class="muted small">${U.fmtDate(p.sob.fecha)}</span>` : ''}</td>
+            <td class="r">${!p.op && !p.usado ? `<button class="icon-btn" data-inv-del="${p.sob.id}" title="Quitar del inventario">✕</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+          : '<p class="muted">El inventario está vacío.</p>'}
+
+        <form id="inv-add" class="inv-add" autocomplete="off">
+          <h3>Añadir al inventario</h3>
+          <div class="inv-add-grid">
+            ${Picker.html({}, { list: 'all', placeholder: 'Recurso…' })}
+            <label>Cantidad${U.numInput('cantidad', '', 'placeholder="0"')}</label>
+            <label>Valor unitario <small>(opcional)</small>${U.numInput('valor', '', 'placeholder="0"')}</label>
+            <label>Origen<input type="text" name="origen" value="Farmeo"></label>
+            <button type="button" class="btn small save">+ Añadir</button>
+          </div>
+        </form>
       </details>`;
 
     U.$('#fl-tipo', el).addEventListener('change', (e) => { renderList.filtro = e.target.value; renderList(el); });
+
+    const invForm = U.$('#inv-add', el);
+    Picker.bind(invForm);
+    U.onSave(invForm, () => {
+      const p = Picker.read(U.$('[data-picker]', invForm));
+      const cantidad = U.parseNum(U.$('[name=cantidad]', invForm).value);
+      if (!p.nombre || !(cantidad > 0)) { alert('Elige un recurso y una cantidad.'); return; }
+      db().inventario = db().inventario || [];
+      db().inventario.push({
+        id: U.uid(), fecha: U.today(), fam: p.fam, nombre: p.nombre, t: p.t, e: p.e, cantidad: cantidad,
+        valor: U.parseNum(U.$('[name=valor]', invForm).value),
+        origen: U.$('[name=origen]', invForm).value.trim() || 'Añadido a mano',
+      });
+      Store.save();
+      renderList.invOpen = true;
+      U.toast('Añadido al inventario', 'ok');
+      renderList(el);
+    });
+    U.$$('[data-inv-del]', el).forEach((b) => b.addEventListener('click', () => {
+      if (!confirm('¿Quitar este recurso del inventario?')) return;
+      db().inventario = db().inventario.filter((x) => x.id !== b.dataset.invDel);
+      Store.save();
+      renderList(el);
+    }));
   }
 
   function sign(n) { return n > 0 ? 'pos' : n < 0 ? 'neg' : ''; }
@@ -158,7 +213,7 @@
       <div class="inv inv-compra">
         <div class="inv-top"><b>${U.esc(opTitle(op))}</b><span class="tag tag-${op.tipo}">${TIPOS[op.tipo] || ''}</span></div>
         <div class="chips">${linesSummary(op.compra.lineas)}</div>
-        <div class="inv-total">${U.fmt(t.costeTotal)} <small>plata invertida</small></div>
+        <div class="inv-total">${U.fmt(t.costeTotal)} <small>plata invertida</small>${op.tipo === 'crafteo' && !(op.compra.costes || []).length ? ' <span class="chip warn-chip">Coste de crafteo pendiente</span>' : ''}</div>
       </div>
       ${venta}
       <div class="inv inv-rend">
@@ -183,7 +238,7 @@
     const c = op.compra;
     const usados = (c.sobrantesUsados || []).map((u) => {
       const f = findLeftover(u.ref);
-      return f ? Object.assign({}, f.sob, { cantidad: u.cantidad, origen: f.op }) : null;
+      return f ? Object.assign({}, f.sob, { cantidad: u.cantidad, origenHTML: originHTML(f) }) : null;
     }).filter(Boolean);
 
     el.innerHTML = `
@@ -198,13 +253,20 @@
           <p class="muted">Fecha: ${U.fmtDate(c.fecha)}</p>
           <h3>Recursos comprados</h3>
           ${linesTable(c.lineas)}
-          ${usados.length ? `<h3>Sobrantes de compras anteriores usados</h3>
+          ${usados.length ? `<h3>Recursos del inventario usados</h3>
             <table class="tbl"><thead><tr><th>Nivel</th><th>Recurso</th><th class="r">Cantidad</th><th class="r">Valor unit.</th><th class="r">Total</th><th>Origen</th></tr></thead>
             <tbody>${usados.map((s) => `<tr><td>${U.tierLabel(s.t, s.e)}</td><td>${U.esc(D.lineName(s))}</td><td class="r">${U.fmt(s.cantidad)}</td>
               <td class="r">${U.fmt(s.valor, 2)}</td><td class="r">${U.fmt(s.cantidad * (Number(s.valor) || 0))}</td>
-              <td><a href="#/facturas/${s.origen.id}">${U.esc(opTitle(s.origen))}</a></td></tr>`).join('')}</tbody></table>` : ''}
-          ${(c.costes || []).length ? `<h3>Costes de crafteo</h3>
-            <table class="tbl"><tbody>${c.costes.map((x) => `<tr><td>${U.esc(x.concepto || 'Coste de crafteo')}</td><td class="r">${U.fmt(x.importe)}</td></tr>`).join('')}</tbody></table>` : ''}
+              <td>${s.origenHTML}</td></tr>`).join('')}</tbody></table>` : ''}
+          <h3>Costes de crafteo <span class="muted">(opcional)</span></h3>
+          ${(c.costes || []).length
+            ? `<table class="tbl"><tbody>${c.costes.map((x) => `<tr><td>${U.esc(x.concepto || 'Coste de crafteo')}</td><td class="r">${U.fmt(x.importe)}</td></tr>`).join('')}</tbody></table>`
+            : `<p class="muted small">${op.tipo === 'crafteo' ? 'Pendiente: añádelo cuando lo sepas.' : 'Sin costes.'}</p>`}
+          <form class="row quick-cost" id="q-cost" autocomplete="off">
+            <input type="text" name="concepto" value="Tasa de la estación de crafteo">
+            ${U.numInput('importe', '', 'placeholder="Importe"')}
+            <button type="button" class="btn small save">+ Añadir</button>
+          </form>
           ${c.notas ? `<p class="notes">${U.esc(c.notas)}</p>` : ''}
           <div class="inv-total">Total: ${U.fmt(t.costeTotal)} <small>plata</small></div>
         </section>
@@ -228,7 +290,7 @@
         <h2>Rendimiento total</h2>
         <div class="rend-grid">
           <div><span>Compra de recursos</span><b>${U.fmt(t.compra)}</b></div>
-          <div><span>Sobrantes usados (valor)</span><b>${U.fmt(t.sobUsados)}</b></div>
+          <div><span>Inventario usado (valor)</span><b>${U.fmt(t.sobUsados)}</b></div>
           <div><span>Costes de crafteo</span><b>${U.fmt(t.costes)}</b></div>
           <div class="hl"><span>Coste total</span><b>${U.fmt(t.costeTotal)}</b></div>
           <div><span>Ventas</span><b>${U.fmt(t.ventas)}</b></div>
@@ -236,10 +298,21 @@
           <div class="hl"><span>Beneficio</span><b class="${sign(t.beneficio)}">${op.venta ? U.fmtSigned(t.beneficio) : '—'}</b></div>
           <div class="hl"><span>Rentabilidad</span><b class="${sign(t.beneficio)}">${op.venta ? U.pct(t.rentabilidad) : '—'}</b></div>
         </div>
-        <p class="muted small">Beneficio = ventas + valor de los sobrantes que quedan para otras compras − coste total.
+        <p class="muted small">Beneficio = ventas + valor de los sobrantes (pasan a tu inventario) − coste total.
           Solo en plata (sin contar sobrantes): <b class="${sign(t.beneficioPlata)}">${op.venta ? U.fmtSigned(t.beneficioPlata) : '—'}</b>.
           Unidades compradas: ${U.fmt(t.uCompradas)} · vendidas: ${U.fmt(t.uVendidas)}.</p>
       </section>`;
+
+    const qc = U.$('#q-cost', el);
+    U.onSave(qc, () => {
+      const importe = U.parseNum(U.$('[name=importe]', qc).value);
+      if (!importe) { alert('Escribe el importe.'); return; }
+      op.compra.costes = op.compra.costes || [];
+      op.compra.costes.push({ concepto: U.$('[name=concepto]', qc).value.trim(), importe: importe });
+      Store.save();
+      U.toast('Coste de crafteo añadido', 'ok');
+      renderDetail(el, op);
+    });
 
     U.$('#del-op', el).addEventListener('click', () => {
       const refs = (op.venta ? op.venta.sobrantes || [] : []).map((s) => op.id + ':' + s.id);
@@ -321,8 +394,8 @@
   /* ---------- Editor de compra ---------- */
   function usadoRow(u, pool) {
     return `<tr class="usado">
-      <td><select name="ref"><option value="">— Elige un sobrante —</option>${pool.map((p) =>
-        `<option value="${p.ref}" ${u.ref === p.ref ? 'selected' : ''}>${U.tierLabel(p.sob.t, p.sob.e)} ${U.esc(D.lineName(p.sob))} · ${U.esc(opTitle(p.op))} · disp. ${U.fmt(p.disponible)}</option>`).join('')}</select></td>
+      <td><select name="ref"><option value="">— Elige del inventario —</option>${pool.map((p) =>
+        `<option value="${p.ref}" ${u.ref === p.ref ? 'selected' : ''}>${U.tierLabel(p.sob.t, p.sob.e)} ${U.esc(D.lineName(p.sob))} · ${U.esc(originLabel(p))} · disp. ${U.fmt(p.disponible)}</option>`).join('')}</select></td>
       <td>${U.numInput('cantidad', u.cantidad, 'placeholder="0"')}</td>
       <td class="r val">—</td>
       <td class="r sub">—</td>
@@ -360,16 +433,16 @@
         <p class="hint">Puedes mezclar varios recursos, niveles y encantamientos. Los precios admiten formatos como <code>1.250</code>, <code>2,5k</code> o <code>1,2m</code>.</p>
         ${lineTableHTML('tb-lineas', c.lineas, { priceLabel: 'Precio unitario' })}
 
-        <h2>Sobrantes de compras anteriores</h2>
-        <p class="hint">Recursos en bruto que sobraron en otras operaciones y que usas en esta. Se valoran al precio al que se registraron.</p>
+        <h2>Recursos del inventario</h2>
+        <p class="hint">Recursos de tu inventario (sobrantes de otras operaciones o añadidos a mano, como lo que farmeas) que usas en esta. Se valoran al precio con el que se registraron.</p>
         <table class="tbl edit" id="tb-usados">
-          <thead><tr><th>Sobrante</th><th>Cantidad usada</th><th class="r">Valor unit.</th><th class="r">Subtotal</th><th></th></tr></thead>
+          <thead><tr><th>Recurso del inventario</th><th>Cantidad usada</th><th class="r">Valor unit.</th><th class="r">Subtotal</th><th></th></tr></thead>
           <tbody>${(c.sobrantesUsados || []).map((u) => usadoRow(u, pool)).join('')}</tbody>
         </table>
-        ${pool.length ? `<button type="button" class="btn small add-line" data-target="tb-usados">+ Usar un sobrante</button>` : '<p class="muted small">No hay sobrantes disponibles.</p>'}
+        ${pool.length ? `<button type="button" class="btn small add-line" data-target="tb-usados">+ Usar del inventario</button>` : '<p class="muted small">El inventario está vacío.</p>'}
 
-        <h2>Coste de crafteo</h2>
-        <p class="hint">Lo que pagas en la estación (tasa de uso / nutrición) u otros gastos de la operación.</p>
+        <h2>Coste de crafteo <span class="muted">(opcional)</span></h2>
+        <p class="hint">Lo que pagas en la estación (tasa de uso / nutrición) u otros gastos. Si todavía no lo sabes, déjalo vacío: puedes añadirlo más tarde desde la factura o editándola en cualquier momento.</p>
         <table class="tbl edit" id="tb-costes">
           <thead><tr><th>Concepto</th><th>Importe</th><th></th></tr></thead>
           <tbody>${(c.costes || []).map(costeRow).join('')}</tbody>
@@ -380,7 +453,7 @@
 
         <div class="form-foot">
           <div class="total">Total compra: <b id="tot">0</b> plata</div>
-          <div class="actions"><a class="btn" href="${isNew ? '#/facturas' : '#/facturas/' + op.id}">Cancelar</a><button class="btn primary" type="submit">Guardar</button></div>
+          <div class="actions"><a class="btn" href="${isNew ? '#/facturas' : '#/facturas/' + op.id}">Cancelar</a><button class="btn primary save" type="button">Guardar</button></div>
         </div>
       </form>`;
 
@@ -403,15 +476,14 @@
     wireLineTables(form, { 'tb-lineas': { priceLabel: 'Precio unitario' }, 'tb-usados': { pool: pool } }, refresh);
     refresh();
 
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
+    U.onSave(form, () => {
       const fd = new FormData(form);
       const usados = U.$$('tr.usado', form).map((tr) => ({ ref: U.$('[name=ref]', tr).value, cantidad: U.parseNum(U.$('[name=cantidad]', tr).value) }))
         .filter((u) => u.ref && u.cantidad > 0);
       for (const u of usados) {
         const p = poolByRef[u.ref];
         if (p && u.cantidad > p.disponible) {
-          alert(`Estás usando ${U.fmt(u.cantidad)} de "${D.lineName(p.sob)}" pero solo hay ${U.fmt(p.disponible)} disponibles.`);
+          alert(`Estás usando ${U.fmt(u.cantidad)} de "${D.lineName(p.sob)}" pero en el inventario solo hay ${U.fmt(p.disponible)}.`);
           return;
         }
       }
@@ -424,7 +496,7 @@
         notas: fd.get('notas') || '',
       };
       if (!compra.lineas.length && !compra.sobrantesUsados.length) {
-        alert('Añade al menos un recurso comprado o un sobrante usado.');
+        alert('Añade al menos un recurso comprado o un recurso del inventario.');
         return;
       }
       if (isNew) {
@@ -478,7 +550,7 @@
         ${lineTableHTML('tb-lineas', lineas, { priceLabel: 'Precio unitario' })}
 
         <h2>Recursos sobrantes</h2>
-        <p class="hint">Lo que no se ha usado en el refinado o crafteo (por ejemplo recursos en bruto devueltos por la tasa de retorno). Quedarán disponibles para usarlos en futuras facturas de compra. El valor unitario se propone con el precio medio de compra.</p>
+        <p class="hint">Lo que no se ha usado en el refinado o crafteo (por ejemplo recursos en bruto devueltos por la tasa de retorno). Pasarán a tu inventario para usarlos en futuras facturas de compra. El valor unitario se propone con el precio medio de compra.</p>
         <table class="tbl edit" id="tb-sobrantes" data-price="valor">
           <thead><tr><th>Recurso · nivel · encantamiento</th><th>Cantidad</th><th>Valor unitario</th><th class="r">Subtotal</th><th></th></tr></thead>
           <tbody>${(v.sobrantes || []).map((s) => lineRow(s, { priceField: 'valor' }).replace('<tr class="line">', `<tr class="line" data-sid="${s.id}">`)).join('')}</tbody>
@@ -490,7 +562,7 @@
           <div class="total">Ventas: <b id="tot">0</b> · Sobrantes: <b id="tot2">0</b></div>
           <div class="actions">
             ${!isNew ? '<button type="button" class="btn danger" id="del-venta">Eliminar venta</button>' : ''}
-            <a class="btn" href="#/facturas/${op.id}">Cancelar</a><button class="btn primary" type="submit">Guardar</button></div>
+            <a class="btn" href="#/facturas/${op.id}">Cancelar</a><button class="btn primary save" type="button">Guardar</button></div>
         </div>
       </form>`;
 
@@ -520,16 +592,15 @@
     form.addEventListener('input', (e) => { if (e.target.name === 'valor') delete e.target.dataset.auto; });
     refresh();
 
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
+    U.onSave(form, () => {
       const fd = new FormData(form);
       const sobrantes = readLines(U.$('#tb-sobrantes', form), 'valor').map((s) => Object.assign(s, { id: s.id || U.uid() }));
       // no permitir dejar sin cantidad un sobrante que ya se está usando
       const pool = leftoverPool(null);
-      for (const p of pool.filter((x) => x.op.id === op.id && x.usado > 0)) {
+      for (const p of pool.filter((x) => x.op && x.op.id === op.id && x.usado > 0)) {
         const s = sobrantes.find((x) => x.id === p.sob.id);
         if (!s || s.cantidad < p.usado) {
-          alert(`El sobrante "${D.lineName(p.sob)}" ya se usa (${U.fmt(p.usado)} unidades) en otra factura. No puedes dejar menos cantidad.`);
+          alert(`El sobrante "${D.lineName(p.sob)}" ya está en tu inventario y se usa (${U.fmt(p.usado)} unidades) en otra factura. No puedes dejar menos cantidad.`);
           return;
         }
       }
@@ -547,7 +618,7 @@
     const del = U.$('#del-venta', form);
     if (del) del.addEventListener('click', () => {
       const refs = (op.venta.sobrantes || []).map((s) => op.id + ':' + s.id);
-      if (usedRefs.some((r) => refs.includes(r))) { alert('No se puede eliminar: sus sobrantes se usan en otras facturas.'); return; }
+      if (usedRefs.some((r) => refs.includes(r))) { alert('No se puede eliminar: sus sobrantes (ya en tu inventario) se usan en otras facturas.'); return; }
       if (!confirm('¿Eliminar la factura de venta?')) return;
       op.venta = null;
       Store.save();

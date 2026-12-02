@@ -8,9 +8,10 @@ Es una web local: **abre `index.html` en el navegador**, sin instalar nada. Los 
 
 ### Facturas
 - **Factura de compra**: varios recursos, tiers y encantamientos por factura, con cantidad y precio unitario. Permite añadir:
-  - **sobrantes de operaciones anteriores** (se valoran al precio con el que se registraron);
-  - **costes de crafteo** (tasa de la estación y otros gastos).
-- **Factura de venta** (derivada de la compra): productos vendidos y **recursos sobrantes**, que pasan al *inventario de sobrantes* para usarlos en compras futuras.
+  - recursos de tu **inventario** (se valoran al precio con el que se registraron);
+  - **costes de crafteo** (opcionales): se pueden añadir más tarde desde la propia factura, que se puede editar en cualquier momento.
+- **Factura de venta** (derivada de la compra): productos vendidos y **recursos sobrantes**, que pasan a tu **inventario** para usarlos en compras futuras.
+- **Inventario**: además de los sobrantes, puedes añadir recursos a mano (por ejemplo, lo que farmeas).
 - En el listado se ven la compra y la venta una al lado de la otra; al abrirlas se muestra el **rendimiento total**:
   `beneficio = ventas + valor de sobrantes generados − (compras + sobrantes usados + costes de crafteo)`.
 - Los precios son netos (no se calculan tasas de mercado). Los campos numéricos aceptan `1.250`, `2,5k`, `1,2m`…
@@ -19,7 +20,11 @@ Es una web local: **abre `index.html` en el navegador**, sin instalar nada. Los 
 - PvE con fama: **Mazmorra grupal, estática y cofres azules y dorados de los Caminos** (nivel, fama, credi-fama, plata del suelo y plata de botín). El botín se divide entre los participantes y a tu parte se suma la plata del suelo.
 - **Farmeo**: botín total y parte por persona.
 - PvP: **Corruptas, Hellgates, Caminos, Facción, Bajadas, Dragones (zona negra/naranja), Gank, Open world**: botín y parte por persona.
-- Lista de **jugadores** reutilizable, con filtros por tipo, jugador y fechas.
+- En todas las actividades: **muerte** con la plata perdida, y fecha y hora que se rellenan solas al crearla.
+- **Estadísticas** con gráfico de plata ganada/perdida y de progreso de fama y credi-fama, filtrables por 24 h, 7 días, 30 días o desde siempre.
+- Lista de **jugadores** reutilizable, con filtros por tipo y jugador.
+
+En los formularios, la tecla Enter no guarda: solo se guarda con el botón **Guardar**.
 
 ### Calculadora
 - Elige uno o varios objetos (recursos refinados, armas, armaduras, comida, pociones…), tier, encantamiento y cantidad.

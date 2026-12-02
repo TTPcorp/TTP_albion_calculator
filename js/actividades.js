@@ -31,14 +31,106 @@
   function calc(a) {
     const t = TBY[a.tipo] || {};
     const n = 1 + (a.participantes || []).length;
+    const perdida = a.muerte ? Number(a.plataPerdida) || 0 : 0;
+    let r;
     if (t.kind === 'mazmorra') {
       const botin = Number(a.plataBotin) || 0;
       const suelo = Number(a.plataSuelo) || 0;
       const porPersona = botin / n;
-      return { n, total: botin + suelo, porPersona, mia: porPersona + suelo, fama: Number(a.fama) || 0, crefi: Number(a.crefiFama) || 0 };
+      r = { n, total: botin + suelo, porPersona, mia: porPersona + suelo, fama: Number(a.fama) || 0, crefi: Number(a.crefiFama) || 0 };
+    } else {
+      const botin = Number(a.botin) || 0;
+      r = { n, total: botin, porPersona: botin / n, mia: botin / n, fama: 0, crefi: 0 };
     }
-    const botin = Number(a.botin) || 0;
-    return { n, total: botin, porPersona: botin / n, mia: botin / n, fama: 0, crefi: 0 };
+    r.perdida = perdida;
+    r.muerte = !!a.muerte;
+    r.neto = r.mia - perdida;
+    return r;
+  }
+
+  /** Momento de la actividad (fecha + hora; las antiguas sin hora usan la hora en que se crearon) */
+  function when(a) {
+    let hora = a.hora;
+    if (!hora && a.creado) {
+      const d = new Date(a.creado);
+      hora = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+    return new Date(`${a.fecha || U.today()}T${hora || '12:00'}`);
+  }
+
+  const PERIODOS = { '24h': 'Últimas 24 h', '7d': '7 días', '30d': '30 días', all: 'Desde siempre' };
+
+  function periodStart(per) {
+    const now = Date.now();
+    if (per === '24h') return new Date(now - 24 * 3600e3);
+    if (per === '7d') return new Date(now - 7 * 86400e3);
+    if (per === '30d') return new Date(now - 30 * 86400e3);
+    return null;
+  }
+
+  function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function dm(d) { return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); }
+
+  /** Periodos del eje X según el filtro elegido */
+  function buckets(per, list) {
+    const now = new Date();
+    const out = [];
+    if (per === '24h') {
+      const end = new Date(now); end.setMinutes(0, 0, 0);
+      for (let i = 23; i >= 0; i--) {
+        const s = new Date(end.getTime() - i * 3600e3);
+        out.push({ s: s, e: new Date(s.getTime() + 3600e3), label: String(s.getHours()).padStart(2, '0') + 'h',
+          tip: dm(s) + ' ' + String(s.getHours()).padStart(2, '0') + ':00' });
+      }
+      return out;
+    }
+    let first;
+    if (per === '7d' || per === '30d') {
+      first = dayStart(new Date(now.getTime() - ((per === '7d' ? 7 : 30) - 1) * 86400e3));
+    } else {
+      const ts = list.map((a) => when(a).getTime());
+      first = dayStart(new Date(ts.length ? Math.min(...ts) : now.getTime()));
+    }
+    const days = Math.round((dayStart(now) - first) / 86400e3) + 1;
+    if (days <= 60) {
+      for (let i = 0; i < days; i++) {
+        const s = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
+        out.push({ s: s, e: new Date(s.getFullYear(), s.getMonth(), s.getDate() + 1), label: dm(s), tip: dm(s) + '/' + s.getFullYear() });
+      }
+    } else if (days <= 400) {
+      const s0 = new Date(first); s0.setDate(s0.getDate() - ((s0.getDay() + 6) % 7)); // lunes
+      for (let s = s0; s <= now; s = new Date(s.getFullYear(), s.getMonth(), s.getDate() + 7)) {
+        out.push({ s: s, e: new Date(s.getFullYear(), s.getMonth(), s.getDate() + 7), label: dm(s), tip: 'Semana del ' + dm(s) + '/' + s.getFullYear() });
+      }
+    } else {
+      for (let s = new Date(first.getFullYear(), first.getMonth(), 1); s <= now; s = new Date(s.getFullYear(), s.getMonth() + 1, 1)) {
+        const mm = String(s.getMonth() + 1).padStart(2, '0');
+        out.push({ s: s, e: new Date(s.getFullYear(), s.getMonth() + 1, 1), label: mm + '/' + String(s.getFullYear()).slice(2), tip: mm + '/' + s.getFullYear() });
+      }
+    }
+    return out;
+  }
+
+  function drawCharts(el, list) {
+    const per = renderList.f.periodo;
+    const bs = buckets(per, list);
+    const up = bs.map(() => 0), down = bs.map(() => 0), fama = bs.map(() => 0), credi = bs.map(() => 0);
+    for (const a of list) {
+      const t = when(a);
+      const i = bs.findIndex((b) => t >= b.s && t < b.e);
+      if (i < 0) continue;
+      const c = calc(a);
+      up[i] += c.mia; down[i] += c.perdida; fama[i] += c.fama; credi[i] += c.crefi;
+    }
+    const acc = (arr) => { let x = 0; return arr.map((v) => (x += v)); };
+    const labels = bs.map((b) => b.label), tips = bs.map((b) => b.tip);
+    Charts.gainLoss(U.$('#ch-money', el), { labels, tips, up, down });
+    const fa = acc(fama), ca = acc(credi);
+    Charts.lines(U.$('#ch-fame', el), {
+      labels, tips,
+      series: [{ name: 'Fama acumulada', cls: 's-fame', values: fa }, { name: 'Credi-fama acumulada', cls: 's-credi', values: ca }],
+      extra: (i) => `<div class="tnet">En este periodo <span>+${U.fmt(fama[i])} / +${U.fmt(credi[i])}</span></div>`,
+    });
   }
 
   function render(el, parts) {
@@ -70,17 +162,18 @@
 
   /* ---------- Listado ---------- */
   function renderList(el) {
-    const f = renderList.f || (renderList.f = { tipo: '', jugador: '', desde: '', hasta: '' });
+    const f = renderList.f || (renderList.f = { tipo: '', jugador: '', periodo: '30d' });
+    if (!f.periodo) f.periodo = '30d';
+    const desde = periodStart(f.periodo);
     const list = db().actividades.filter((a) => {
       const t = TBY[a.tipo] || {};
       if (f.tipo === '@pve' && t.grupo !== 'PvE') return false;
       if (f.tipo === '@pvp' && t.grupo !== 'PvP') return false;
       if (f.tipo && f.tipo[0] !== '@' && a.tipo !== f.tipo) return false;
       if (f.jugador && !(a.participantes || []).includes(f.jugador)) return false;
-      if (f.desde && a.fecha < f.desde) return false;
-      if (f.hasta && a.fecha > f.hasta) return false;
+      if (desde && when(a) < desde) return false;
       return true;
-    }).sort((x, y) => (y.fecha || '').localeCompare(x.fecha || '') || y.creado - x.creado);
+    }).sort((x, y) => when(y) - when(x) || y.creado - x.creado);
     const cs = list.map(calc);
 
     el.innerHTML = `
@@ -93,35 +186,56 @@
         <label>Tipo<select id="f-tipo">${tipoOptions(f.tipo, true)}</select></label>
         <label>Con<select id="f-jug"><option value="">Cualquiera</option>${db().jugadores.slice().sort(byName).map((p) =>
           `<option value="${p.id}" ${f.jugador === p.id ? 'selected' : ''}>${U.esc(p.nombre)}</option>`).join('')}</select></label>
-        <label>Desde<input type="date" id="f-desde" value="${f.desde}"></label>
-        <label>Hasta<input type="date" id="f-hasta" value="${f.hasta}"></label>
+        <div class="seg" role="group" aria-label="Periodo">${Object.entries(PERIODOS).map(([k, l]) =>
+          `<button type="button" data-per="${k}" class="${f.periodo === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       </div>
-      <div class="stats">
-        <div class="stat"><span>Actividades</span><b>${list.length}</b></div>
-        <div class="stat"><span>Mi plata total</span><b>${U.fmt(U.sum(cs, (c) => c.mia))}</b></div>
-        <div class="stat"><span>Botín total generado</span><b>${U.fmt(U.sum(cs, (c) => c.total))}</b></div>
-        <div class="stat"><span>Fama</span><b>${U.fmt(U.sum(cs, (c) => c.fama))}</b></div>
-        <div class="stat"><span>Credi-fama</span><b>${U.fmt(U.sum(cs, (c) => c.crefi))}</b></div>
-      </div>
+
+      <section class="card">
+        <h2>Estadísticas · ${PERIODOS[f.periodo]}</h2>
+        <div class="stats">
+          <div class="stat"><span>Actividades</span><b>${list.length}</b></div>
+          <div class="stat"><span>Plata ganada</span><b>${U.fmt(U.sum(cs, (c) => c.mia))}</b></div>
+          <div class="stat"><span>Plata perdida</span><b>${U.fmt(U.sum(cs, (c) => c.perdida))}</b></div>
+          <div class="stat"><span>Balance neto</span><b class="${U.sum(cs, (c) => c.neto) < 0 ? 'neg' : 'pos'}">${U.fmtSigned(U.sum(cs, (c) => c.neto))}</b></div>
+          <div class="stat"><span>Muertes</span><b>${cs.filter((c) => c.muerte).length}</b></div>
+          <div class="stat"><span>Fama</span><b>${U.fmt(U.sum(cs, (c) => c.fama))}</b></div>
+          <div class="stat"><span>Credi-fama</span><b>${U.fmt(U.sum(cs, (c) => c.crefi))}</b></div>
+        </div>
+        <div class="charts">
+          <div>
+            <h3>Plata ganada y perdida</h3>
+            <div class="legend"><span><i class="sw s-gain"></i>Ganada (mi parte)</span><span><i class="sw s-loss"></i>Perdida en muertes</span></div>
+            <div class="chart-box" id="ch-money"></div>
+          </div>
+          <div>
+            <h3>Progreso de fama</h3>
+            <div class="legend"><span><i class="sw s-fame"></i>Fama</span><span><i class="sw s-credi"></i>Credi-fama</span></div>
+            <div class="chart-box" id="ch-fame"></div>
+          </div>
+        </div>
+      </section>
       ${list.length ? `<div class="table-wrap"><table class="tbl hover">
-        <thead><tr><th>Fecha</th><th>Actividad</th><th>Detalle</th><th>Con</th><th class="r">Botín total</th><th class="r">Por persona</th><th class="r">Mi parte</th><th class="r">Fama</th></tr></thead>
+        <thead><tr><th>Fecha</th><th>Actividad</th><th>Detalle</th><th>Con</th><th class="r">Botín total</th><th class="r">Por persona</th><th class="r">Mi parte</th><th class="r">Perdido</th><th class="r">Fama</th></tr></thead>
         <tbody>${list.map((a, i) => `<tr data-go="#/actividades/${a.id}" tabindex="0">
-          <td>${U.fmtDate(a.fecha)}</td>
+          <td>${U.fmtDate(a.fecha)}${a.hora ? ` <span class="muted small">${a.hora}</span>` : ''}</td>
           <td><span class="tag tag-${(TBY[a.tipo] || {}).grupo === 'PvP' ? 'pvp' : 'pve'}">${U.esc((TBY[a.tipo] || {}).label || a.tipo)}</span></td>
           <td>${U.esc(describe(a))}</td>
           <td class="who">${(a.participantes || []).map((p) => `<span class="chip">${U.esc(playerName(p))}</span>`).join('') || '<span class="muted">Solo</span>'}</td>
           <td class="r">${U.fmt(cs[i].total)}</td>
           <td class="r">${U.fmt(cs[i].porPersona)}</td>
           <td class="r"><b>${U.fmt(cs[i].mia)}</b></td>
+          <td class="r">${cs[i].muerte ? `<span class="neg" title="Muerte">☠ ${U.fmt(cs[i].perdida)}</span>` : '—'}</td>
           <td class="r">${cs[i].fama ? U.fmt(cs[i].fama) : '—'}</td></tr>`).join('')}</tbody>
       </table></div>` : '<p class="empty">No hay actividades con estos filtros.</p>'}`;
 
     const upd = () => {
       f.tipo = U.$('#f-tipo', el).value; f.jugador = U.$('#f-jug', el).value;
-      f.desde = U.$('#f-desde', el).value; f.hasta = U.$('#f-hasta', el).value;
       renderList(el);
     };
-    ['#f-tipo', '#f-jug', '#f-desde', '#f-hasta'].forEach((s) => U.$(s, el).addEventListener('change', upd));
+    ['#f-tipo', '#f-jug'].forEach((s) => U.$(s, el).addEventListener('change', upd));
+    U.$$('[data-per]', el).forEach((b) => b.addEventListener('click', () => { f.periodo = b.dataset.per; renderList(el); }));
+    drawCharts(el, list);
+    window.onresize = () => { if (U.$('#ch-money')) drawCharts(el, list); };
   }
 
   function byName(a, b) { return a.nombre.localeCompare(b.nombre, 'es'); }
@@ -129,7 +243,7 @@
   /* ---------- Editor ---------- */
   function renderEditor(el, a) {
     const isNew = !a;
-    const v = a ? Object.assign({}, a) : { tipo: 'grupal', fecha: U.today(), participantes: [], nivel: 6, nivelEnc: 0, zona: 'negra' };
+    const v = a ? Object.assign({}, a) : { tipo: 'grupal', fecha: U.today(), hora: U.nowTime(), participantes: [], nivel: 6, nivelEnc: 0, zona: 'negra' };
     let selected = new Set(v.participantes || []);
 
     el.innerHTML = `
@@ -138,7 +252,7 @@
       <form class="card form" id="f-act" autocomplete="off">
         <div class="grid3">
           <label>Actividad<select name="tipo">${tipoOptions(v.tipo)}</select></label>
-          <label>Fecha<input type="date" name="fecha" value="${U.esc(v.fecha)}"></label>
+          <label>Fecha y hora <small>(se rellena sola)</small><span class="row"><input type="date" name="fecha" value="${U.esc(v.fecha)}"><input type="time" name="hora" value="${U.esc(v.hora || '')}"></span></label>
           <label class="k-mazmorra">Nivel
             <span class="row"><select name="nivel">${[1, 2, 3, 4, 5, 6, 7, 8].map((x) => `<option value="${x}" ${Number(v.nivel) === x ? 'selected' : ''}>T${x}</option>`).join('')}</select>
             <select name="nivelEnc">${[0, 1, 2, 3, 4].map((x) => `<option value="${x}" ${Number(v.nivelEnc || 0) === x ? 'selected' : ''}>.${x}</option>`).join('')}</select></span></label>
@@ -155,6 +269,11 @@
           <label>Botín total${U.numInput('botin', v.botin)}</label>
         </div>
 
+        <div class="death">
+          <label class="chk"><input type="checkbox" name="muerte" ${v.muerte ? 'checked' : ''}> He muerto en esta actividad</label>
+          <label class="k-muerte">Plata perdida${U.numInput('plataPerdida', v.plataPerdida, 'placeholder="Valor del equipo / botín perdido"')}</label>
+        </div>
+
         <h2>Con quién</h2>
         <p class="hint">Tú cuentas siempre en el reparto. Marca a los compañeros que han participado.</p>
         <div class="players" id="pl"></div>
@@ -165,7 +284,7 @@
         <label>Notas<textarea name="notas" rows="2">${U.esc(v.notas || '')}</textarea></label>
         <div class="form-foot"><div></div>
           <div class="actions">${!isNew ? '<button type="button" class="btn danger" id="del">Eliminar</button>' : ''}
-            <a class="btn" href="#/actividades">Cancelar</a><button class="btn primary" type="submit">Guardar</button></div></div>
+            <a class="btn" href="#/actividades">Cancelar</a><button class="btn primary save" type="button">Guardar</button></div></div>
       </form>`;
 
     const form = U.$('#f-act', el);
@@ -180,7 +299,8 @@
     const read = () => {
       const fd = new FormData(form);
       const o = {
-        tipo: fd.get('tipo'), fecha: fd.get('fecha') || U.today(),
+        tipo: fd.get('tipo'), fecha: fd.get('fecha') || U.today(), hora: fd.get('hora') || '',
+        muerte: !!fd.get('muerte'),
         participantes: Array.from(selected), notas: fd.get('notas') || '',
       };
       const t = TBY[o.tipo];
@@ -192,6 +312,7 @@
         o.botin = U.parseNum(fd.get('botin'));
       }
       if (t.zona) o.zona = fd.get('zona');
+      if (o.muerte) o.plataPerdida = U.parseNum(fd.get('plataPerdida'));
       return o;
     };
 
@@ -201,15 +322,18 @@
       U.$$('.k-mazmorra', form).forEach((x) => (x.hidden = t.kind !== 'mazmorra'));
       U.$$('.k-botin', form).forEach((x) => (x.hidden = t.kind === 'mazmorra'));
       U.$$('.k-zona', form).forEach((x) => (x.hidden = !t.zona));
+      U.$('.k-muerte', form).hidden = !U.$('[name=muerte]', form).checked;
       const c = calc(read());
+      const loss = c.muerte ? `<div><span>− Plata perdida</span><b class="neg">${U.fmt(c.perdida)}</b></div>
+           <div class="hl"><span>Mi balance neto</span><b>${U.fmtSigned(c.neto)}</b></div>` : '';
       U.$('#res', form).innerHTML = t.kind === 'mazmorra'
         ? `<div><span>Participantes</span><b>${c.n}</b></div>
            <div><span>Botín ÷ ${c.n}</span><b>${U.fmt(c.porPersona)}</b></div>
            <div><span>+ Plata del suelo</span><b>${U.fmt(c.mia - c.porPersona)}</b></div>
-           <div class="hl"><span>Mi plata total</span><b>${U.fmt(c.mia)}</b></div>`
+           <div class="hl"><span>Mi plata total</span><b>${U.fmt(c.mia)}</b></div>${loss}`
         : `<div><span>Participantes</span><b>${c.n}</b></div>
            <div><span>Botín total</span><b>${U.fmt(c.total)}</b></div>
-           <div class="hl"><span>Parte por persona</span><b>${U.fmt(c.porPersona)}</b></div>`;
+           <div class="hl"><span>Parte por persona</span><b>${U.fmt(c.porPersona)}</b></div>${loss}`;
     };
 
     form.addEventListener('input', refresh);
@@ -231,8 +355,7 @@
     U.$('#np-add', form).addEventListener('click', addPlayer);
     U.$('#np', form).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addPlayer(); } });
 
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
+    U.onSave(form, () => {
       const o = read();
       if (isNew) {
         a = Object.assign({ id: U.uid(), creado: Date.now() }, o);
@@ -315,7 +438,7 @@
       Store.save(); renderPlayers(el);
     }));
     U.$$('[data-filter]', el).forEach((b) => b.addEventListener('click', () => {
-      renderList.f = { tipo: '', jugador: b.dataset.filter, desde: '', hasta: '' };
+      renderList.f = { tipo: '', jugador: b.dataset.filter, periodo: 'all' };
       location.hash = '#/actividades';
     }));
   }

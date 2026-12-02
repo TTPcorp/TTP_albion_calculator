@@ -99,6 +99,23 @@
       return `<input type="text" inputmode="decimal" class="num" name="${name}" value="${U.esc(v)}" ${attrs || ''}>`;
     },
 
+    /**
+     * Guarda un formulario solo con el botón "Guardar" (.save): la tecla Enter
+     * dentro de un campo nunca envía el formulario.
+     */
+    onSave(form, fn) {
+      form.addEventListener('submit', (e) => e.preventDefault());
+      form.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault();
+      });
+      U.$$('.save', form).forEach((b) => b.addEventListener('click', fn));
+    },
+
+    nowTime() {
+      const d = new Date();
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    },
+
     tierLabel(t, e) {
       return 'T' + t + (e ? '.' + e : '');
     },
@@ -121,6 +138,7 @@
       operaciones: [],
       actividades: [],
       jugadores: [],
+      inventario: [],
       ajustes: {},
     };
   }
