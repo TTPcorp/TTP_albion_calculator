@@ -93,6 +93,13 @@
     if (row && e.key === 'Enter' && e.target === row) location.hash = row.dataset.go;
   });
 
+  const gp = document.getElementById('g-premium');
+  gp.checked = !!Store.data.ajustes.premium;
+  gp.addEventListener('change', () => {
+    Store.data.ajustes.premium = gp.checked;
+    Store.save();
+    U.toast(gp.checked ? 'Premium activado: impuesto de venta 4 %' : 'Premium desactivado: impuesto de venta 8 %', 'ok');
+  });
   window.addEventListener('hashchange', route);
   if (!window.ALBION_DATA) {
     document.getElementById('main').innerHTML = '<p class="neg">No se han encontrado los datos del juego (data/items-data.js).</p>';

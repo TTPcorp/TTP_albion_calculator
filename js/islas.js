@@ -76,7 +76,8 @@
     const otros = U.sum(d.otros || [], (x) => x.importe);
     const comida = U.sum(d.comida || [], (x) => (Number(x.cantidad) || 0) * (Number(x.precio) || 0));
     return {
-      ingresos, semillas, otros, comida, neto: ingresos - semillas - comida - otros,
+      ingresos, semillas, otros, comida, impuestos: ingresos * U.taxRate(d),
+      neto: ingresos * (1 - U.taxRate(d)) - semillas - comida - otros,
       semPerdidas: U.sum(ls.filter((x) => !x.animal), (x) => x.perdidas),
       criasPerdidas: U.sum(ls.filter((x) => x.animal), (x) => x.perdidas),
       alimento: U.sum((d.lineas || []).filter((l) => l.alimento), (l) => Number(l.cosechado) || 0),
@@ -135,14 +136,15 @@
           <div class="stat"><span>${ico('plata')}Otros gastos</span><b>${U.fmt(U.sum(cs, (c) => c.otros))}</b></div>
           <div class="stat"><span>${ico('plata')}Beneficio neto</span><b class="${U.sum(cs, (c) => c.neto) < 0 ? 'neg' : 'pos'}">${U.fmtSigned(U.sum(cs, (c) => c.neto))}</b></div>
         </div>
-        <div class="stats stats-4">
+        <div class="stats stats-2nd">
+          <div class="stat"><span>${ico('plata')}Impuestos de venta</span><b>${U.fmt(U.sum(cs, (c) => c.impuestos))}</b></div>
           <div class="stat"><span>Días registrados</span><b>${dias.length}</b></div>
           <div class="stat"><span>Semillas perdidas</span><b>${U.fmt(U.sum(cs, (c) => c.semPerdidas))}</b></div>
           <div class="stat"><span>Crías perdidas</span><b>${U.fmt(U.sum(cs, (c) => c.criasPerdidas))}</b></div>
           <div class="stat"><span>Beneficio medio por día</span><b>${dias.length ? U.fmtSigned(U.sum(cs, (c) => c.neto) / dias.length) : '—'}</b></div>
         </div>
         <h3>Ingresos y gastos por día</h3>
-        <div class="legend"><span><i class="sw s-gain"></i>Ingresos</span><span><i class="sw s-loss"></i>Semillas, crías, comida y otros gastos</span></div>
+        <div class="legend"><span><i class="sw s-gain"></i>Ingresos</span><span><i class="sw s-loss"></i>Semillas, crías, comida, impuestos y otros gastos</span></div>
         <div class="chart-box" id="ch-islas"></div>
       </section>
 
@@ -152,12 +154,12 @@
 
       <h2>Registro diario</h2>
       ${dias.length ? `<div class="table-wrap"><table class="tbl hover">
-        <thead><tr><th>Fecha</th><th>Isla</th><th>Productos</th><th class="r">Ingresos</th><th class="r">Semillas/crías</th><th class="r">Comida</th><th class="r">Otros</th><th class="r">Neto</th><th class="r">Perdidas</th></tr></thead>
+        <thead><tr><th>Fecha</th><th>Isla</th><th>Productos</th><th class="r">Ingresos</th><th class="r">Semillas/crías</th><th class="r">Comida</th><th class="r">Impuestos</th><th class="r">Otros</th><th class="r">Neto</th><th class="r">Perdidas</th></tr></thead>
         <tbody>${dias.map((d, i) => `<tr data-go="#/islas/dia/${d.id}" tabindex="0">
           <td>${U.fmtDate(d.fecha)} <span class="muted small">${d.hora || ''}</span></td>
           <td>${U.esc(islaLabel(d.islaId))}</td>
           <td>${(d.lineas || []).slice(0, 4).map((l) => `<span class="chip">${U.esc(farmName(l.item))}</span>`).join('')}${(d.lineas || []).length > 4 ? `<span class="chip muted">+${d.lineas.length - 4}</span>` : ''}</td>
-          <td class="r">${U.fmt(cs[i].ingresos)}</td><td class="r">${U.fmt(cs[i].semillas)}</td><td class="r">${U.fmt(cs[i].comida)}</td><td class="r">${U.fmt(cs[i].otros)}</td>
+          <td class="r">${U.fmt(cs[i].ingresos)}</td><td class="r">${U.fmt(cs[i].semillas)}</td><td class="r">${U.fmt(cs[i].comida)}</td><td class="r">${U.fmt(cs[i].impuestos)}</td><td class="r">${U.fmt(cs[i].otros)}</td>
           <td class="r"><b class="${cs[i].neto < 0 ? 'neg' : 'pos'}">${U.fmtSigned(cs[i].neto)}</b></td>
           <td class="r">${cs[i].semPerdidas + cs[i].criasPerdidas ? `${U.fmt(cs[i].semPerdidas)} sem. · ${U.fmt(cs[i].criasPerdidas)} crías` : '—'}</td></tr>`).join('')}</tbody>
       </table></div>` : '<p class="empty">Todavía no hay días registrados en este periodo.</p>'}`;
@@ -191,7 +193,7 @@
       const i = Math.floor((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - first) / 86400e3);
       if (i < 0 || i >= n) continue;
       const c = dayCalc(d);
-      up[i] += c.ingresos; down[i] += c.semillas + c.comida + c.otros;
+      up[i] += c.ingresos; down[i] += c.semillas + c.comida + c.impuestos + c.otros;
     }
     Charts.gainLoss(box, { labels, tips, up, down, upName: 'Ingresos', downName: 'Gastos' });
   }
@@ -432,7 +434,7 @@
     const islas = db().islas;
     let islaId = dia ? (dia.islaId || '') : (islaById(islaParam) ? islaParam : '');
     if (isNew && !islaId && islas.length) islaId = islas[0].id;
-    const v = dia || { fecha: U.today(), hora: U.nowTime(), lineas: prefillLines(islaId), comida: [], otros: [], notas: '' };
+    const v = dia || Object.assign({ fecha: U.today(), hora: U.nowTime(), lineas: prefillLines(islaId), comida: [], otros: [], notas: '' }, U.taxDefault());
     const islaOpts = islas.map((i) => `<option value="${i.id}" ${islaId === i.id ? 'selected' : ''}>${U.esc(islaLabel(i.id))}</option>`).join('')
       + (!islaId || !islaById(islaId) ? `<option value="${U.esc(islaId)}" selected>${U.esc(islaLabel(islaId))}</option>` : '');
 
@@ -440,9 +442,10 @@
       <div class="page-head"><div><a href="#/islas" class="back">← Islas</a>
         <h1>${isNew ? 'Registrar cosecha del día' : 'Editar registro del ' + U.fmtDate(v.fecha)}</h1></div></div>
       <form class="card form" id="f-dia" autocomplete="off">
-        <div class="grid3">
+        <div class="grid4">
           <label>Isla <small>(los precios se recuerdan por isla)</small><select name="islaId">${islaOpts}</select></label>
           <label>Fecha y hora <small>(se rellena sola)</small><span class="row"><input type="date" name="fecha" value="${U.esc(v.fecha)}"><input type="time" name="hora" value="${U.esc(v.hora || '')}"></span></label>
+          ${U.taxFields(v)}
         </div>
 
         <h2>Cosechas y crías</h2>
@@ -517,10 +520,11 @@
       U.$$('tr.comida', form).forEach((tr) => {
         U.$('.ccoste', tr).textContent = U.fmt(U.parseNum(U.$('[name=ccantidad]', tr).value) * U.parseNum(U.$('[name=cprecio]', tr).value));
       });
-      const c = dayCalc({ lineas: readLines(), comida: readComida(), otros: readOtros() });
+      const c = dayCalc(Object.assign({ lineas: readLines(), comida: readComida(), otros: readOtros() }, U.readTax(form)));
       U.$('#dres', form).innerHTML = `
         <div><span>${ico('plata')}Ingresos</span><b>${U.fmt(c.ingresos)}</b></div>
         <div><span>${ico('plata')}Compra de semillas/crías</span><b class="neg">${U.fmt(c.semillas)}</b></div>
+        <div><span>${ico('plata')}Impuestos de venta</span><b class="neg">${U.fmt(c.impuestos)}</b></div>
         <div><span>${ico('plata')}Comida comprada</span><b class="neg">${U.fmt(c.comida)}</b></div>
         <div><span>${ico('plata')}Otros gastos</span><b class="neg">${U.fmt(c.otros)}</b></div>
         <div class="hl"><span>${ico('plata')}Beneficio neto del día</span><b>${U.fmtSigned(c.neto)}</b></div>
@@ -593,6 +597,7 @@
         fecha: U.$('[name=fecha]', form).value || U.today(), hora: U.$('[name=hora]', form).value || '',
         lineas: lineas, comida: comida, otros: otros, notas: U.$('[name=notas]', form).value,
       };
+      Object.assign(o, U.readTax(form));
       const cp = bucket('islaComidaIsla', isla);
       comida.forEach((x) => { if (x.producto && x.precio) cp[x.producto] = x.precio; });
       if (comida.length && comida[comida.length - 1].producto) db().ajustes.islaComidaUltimo = comida[comida.length - 1].producto;

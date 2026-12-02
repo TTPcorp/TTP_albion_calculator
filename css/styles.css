@@ -376,3 +376,5 @@ output.ing { color: var(--pos); }
 .extra .row output.out { flex: 1; }
 .extra .row { margin-top: 4px; }
 .extra .row output.out { margin-top: 0; }
+.prem-toggle { display: flex; flex-direction: row; align-items: center; gap: 6px; margin: 0 0 0 auto; color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.prem-toggle input { width: auto; height: auto; margin: 0; }

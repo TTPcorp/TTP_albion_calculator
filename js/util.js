@@ -111,6 +111,37 @@
       U.$$('.save', form).forEach((b) => b.addEventListener('click', fn));
     },
 
+    /**
+     * Impuesto de venta del mercado: 4 % con premium, 8 % sin premium, y +2,5 % de tasa
+     * de publicación si se vende con orden de venta. Los registros antiguos (sin campo
+     * "impuesto") se tratan como importes ya netos (0 %).
+     */
+    taxRate(o) {
+      if (!o) return 0;
+      const base = { premium: 0.04, normal: 0.08 }[o.impuesto];
+      if (base == null) return 0;
+      return base + (o.orden ? 0.025 : 0);
+    },
+    /** Valor por defecto para registros nuevos, según la casilla "Premium" de la barra superior */
+    taxDefault() {
+      return { impuesto: Store.data.ajustes.premium ? 'premium' : 'normal', orden: false };
+    },
+    /** Campos del formulario: impuesto (select) y orden de venta (casilla) */
+    taxFields(o) {
+      const imp = o && o.impuesto ? o.impuesto : 'ninguno';
+      return `<label>Impuesto de venta
+          <select name="impuesto">
+            <option value="premium" ${imp === 'premium' ? 'selected' : ''}>Con premium (4 %)</option>
+            <option value="normal" ${imp === 'normal' ? 'selected' : ''}>Sin premium (8 %)</option>
+            <option value="ninguno" ${imp === 'ninguno' ? 'selected' : ''}>Ya descontado (0 %)</option>
+          </select></label>
+        <label class="chk"><input type="checkbox" name="orden" ${o && o.orden ? 'checked' : ''}> Vendido con orden de venta <small>(+2,5 %)</small></label>`;
+    },
+    readTax(form) {
+      const imp = form.querySelector('[name=impuesto]').value;
+      return { impuesto: imp, orden: imp !== 'ninguno' && form.querySelector('[name=orden]').checked };
+    },
+
     nowTime() {
       const d = new Date();
       return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');

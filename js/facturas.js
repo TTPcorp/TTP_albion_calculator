@@ -66,11 +66,13 @@
     const costes = U.sum(c.costes || [], (x) => x.importe);
     const costeTotal = compra + sobUsados + costes;
     const v = op.venta;
-    const ventas = v ? U.sum(v.lineas || [], lineTotal) : 0;
+    const ventasBrutas = v ? U.sum(v.lineas || [], lineTotal) : 0;
+    const impuestos = ventasBrutas * U.taxRate(v);
+    const ventas = ventasBrutas - impuestos;
     const sobrantes = v ? U.sum(v.sobrantes || [], (s) => (Number(s.cantidad) || 0) * (Number(s.valor) || 0)) : 0;
     const beneficio = ventas + sobrantes - costeTotal;
     return {
-      compra, sobUsados, costes, costeTotal, ventas, sobrantes, beneficio,
+      compra, sobUsados, costes, costeTotal, ventas, ventasBrutas, impuestos, sobrantes, beneficio,
       beneficioPlata: ventas - costeTotal,
       rentabilidad: costeTotal > 0 ? beneficio / costeTotal : null,
       uCompradas: U.sum(c.lineas || [], (l) => l.cantidad),
@@ -133,7 +135,7 @@
       <div class="stats">
         <div class="stat"><span>Operaciones</span><b>${shown.length}</b></div>
         <div class="stat"><span><img class="ico" src="img/plata.png" alt="">Invertido</span><b>${U.fmt(U.sum(totals, (t) => t.costeTotal))}</b></div>
-        <div class="stat"><span><img class="ico" src="img/plata.png" alt="">Vendido</span><b>${U.fmt(U.sum(totals, (t) => t.ventas))}</b></div>
+        <div class="stat"><span><img class="ico" src="img/plata.png" alt="">Vendido (neto)</span><b>${U.fmt(U.sum(totals, (t) => t.ventas))}</b></div>
         <div class="stat"><span><img class="ico" src="img/plata.png" alt="">Beneficio (operaciones cerradas)</span><b class="${sign(benef)}">${U.fmtSigned(benef)}</b></div>
       </div>
 
@@ -280,7 +282,8 @@
             <h3>Recursos sobrantes</h3>
             ${(op.venta.sobrantes || []).length ? linesTable(op.venta.sobrantes, 'Valor unit.') : '<p class="muted">No sobró nada.</p>'}
             ${op.venta.notas ? `<p class="notes">${U.esc(op.venta.notas)}</p>` : ''}
-            <div class="inv-total">Total vendido: ${U.fmt(t.ventas)} <small>plata</small></div>`
+            <p class="muted small">Impuesto de venta: ${U.pct(U.taxRate(op.venta))}${op.venta.orden ? ' (incluye 2,5 % de orden de venta)' : ''}${op.venta.impuesto ? '' : ' · importes ya netos'}</p>
+            <div class="inv-total">Total vendido: ${U.fmt(t.ventasBrutas)} <small>plata</small>${t.impuestos ? ` · neto ${U.fmt(t.ventas)}` : ''}</div>`
           : `<p class="muted">Aún no has registrado la venta de esta operación.</p>
              <a class="btn primary" href="#/facturas/${op.id}/venta">+ Crear factura de venta</a>`}
         </section>
@@ -293,12 +296,13 @@
           <div><span>Inventario usado (valor)</span><b>${U.fmt(t.sobUsados)}</b></div>
           <div><span>Costes de crafteo</span><b>${U.fmt(t.costes)}</b></div>
           <div class="hl"><span>Coste total</span><b>${U.fmt(t.costeTotal)}</b></div>
-          <div><span>Ventas</span><b>${U.fmt(t.ventas)}</b></div>
+          <div><span>Ventas (brutas)</span><b>${U.fmt(t.ventasBrutas)}</b></div>
+          <div><span>Impuestos de venta</span><b class="${t.impuestos ? 'neg' : ''}">${t.impuestos ? '−' + U.fmt(t.impuestos) : '0'}</b></div>
           <div><span>Sobrantes generados (valor)</span><b>${U.fmt(t.sobrantes)}</b></div>
           <div class="hl"><span>Beneficio</span><b class="${sign(t.beneficio)}">${op.venta ? U.fmtSigned(t.beneficio) : '—'}</b></div>
           <div class="hl"><span>Rentabilidad</span><b class="${sign(t.beneficio)}">${op.venta ? U.pct(t.rentabilidad) : '—'}</b></div>
         </div>
-        <p class="muted small">Beneficio = ventas + valor de los sobrantes (pasan a tu inventario) − coste total.
+        <p class="muted small">Beneficio = ventas − impuestos de venta + valor de los sobrantes (pasan a tu inventario) − coste total.
           Solo en plata (sin contar sobrantes): <b class="${sign(t.beneficioPlata)}">${op.venta ? U.fmtSigned(t.beneficioPlata) : '—'}</b>.
           Unidades compradas: ${U.fmt(t.uCompradas)} · vendidas: ${U.fmt(t.uVendidas)}.</p>
       </section>`;
@@ -515,7 +519,7 @@
 
   /* ---------- Editor de venta ---------- */
   function renderVentaEditor(el, op) {
-    const v = op.venta || { fecha: U.today(), lineas: [], sobrantes: [], notas: '' };
+    const v = op.venta || Object.assign({ fecha: U.today(), lineas: [], sobrantes: [], notas: '' }, U.taxDefault());
     const isNew = !op.venta;
 
     // propuesta inicial de productos: el siguiente paso de lo comprado (refinado del mismo tier)
@@ -544,7 +548,7 @@
         <h1>${isNew ? 'Nueva factura de venta' : 'Editar factura de venta'}</h1>
         <p class="muted">Vinculada a la compra: <b>${U.esc(opTitle(op))}</b> · coste ${U.fmt(calc(op).costeTotal)} plata</p></div></div>
       <form class="card form" id="f-venta" autocomplete="off">
-        <div class="grid3"><label>Fecha<input type="date" name="fecha" value="${U.esc(v.fecha)}"></label></div>
+        <div class="grid3"><label>Fecha<input type="date" name="fecha" value="${U.esc(v.fecha)}"></label>${U.taxFields(v)}</div>
 
         <h2>${op.tipo === 'refinado' ? 'Recursos refinados vendidos' : 'Objetos vendidos'}</h2>
         ${lineTableHTML('tb-lineas', lineas, { priceLabel: 'Precio unitario' })}
@@ -559,7 +563,7 @@
 
         <label>Notas<textarea name="notas" rows="2">${U.esc(v.notas || '')}</textarea></label>
         <div class="form-foot">
-          <div class="total">Ventas: <b id="tot">0</b> · Sobrantes: <b id="tot2">0</b></div>
+          <div class="total">Ventas: <b id="tot">0</b> · Impuesto: <b id="tot-imp">0</b> · Neto: <b id="tot-net">0</b> · Sobrantes: <b id="tot2">0</b></div>
           <div class="actions">
             ${!isNew ? '<button type="button" class="btn danger" id="del-venta">Eliminar venta</button>' : ''}
             <a class="btn" href="#/facturas/${op.id}">Cancelar</a><button class="btn primary save" type="button">Guardar</button></div>
@@ -586,10 +590,14 @@
         U.$('.sub', tr).textContent = U.fmt(x); ts += x;
       });
       U.$('#tot', form).textContent = U.fmt(tv);
+      const imp = tv * U.taxRate(U.readTax(form));
+      U.$('#tot-imp', form).textContent = imp ? '−' + U.fmt(imp) : '0';
+      U.$('#tot-net', form).textContent = U.fmt(tv - imp);
       U.$('#tot2', form).textContent = U.fmt(ts);
     };
     wireLineTables(form, { 'tb-lineas': { priceLabel: 'Precio unitario' }, 'tb-sobrantes': { priceField: 'valor', priceLabel: 'Valor unitario' } }, refresh);
     form.addEventListener('input', (e) => { if (e.target.name === 'valor') delete e.target.dataset.auto; });
+    form.addEventListener('change', (e) => { if (e.target.name === 'impuesto' || e.target.name === 'orden') refresh(); });
     refresh();
 
     U.onSave(form, () => {
@@ -604,12 +612,12 @@
           return;
         }
       }
-      op.venta = {
+      op.venta = Object.assign({
         fecha: fd.get('fecha') || U.today(),
         lineas: readLines(U.$('#tb-lineas', form), 'precio'),
         sobrantes: sobrantes,
         notas: fd.get('notas') || '',
-      };
+      }, U.readTax(form));
       Store.save();
       U.toast('Factura de venta guardada', 'ok');
       location.hash = '#/facturas/' + op.id;

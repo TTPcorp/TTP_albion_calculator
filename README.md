@@ -6,6 +6,10 @@ Es una web local: **abre `index.html` en el navegador**, sin instalar nada. Los 
 
 ## Apartados
 
+### Impuesto de venta (premium)
+- Casilla **Premium** en la barra superior: las ventas nuevas (facturas de venta y registros diarios de islas) restan un **4 %** con premium o un **8 %** sin premium. Si vendes con orden de venta puedes marcar la tasa de publicación (**+2,5 %**).
+- Cada venta guarda su propio impuesto, editable. Los registros anteriores a este cambio quedan como «Ya descontado (0 %)», así sus resultados no cambian.
+
 ### Facturas
 - **Factura de compra**: varios recursos, tiers y encantamientos por factura, con cantidad y precio unitario. Permite añadir:
   - recursos de tu **inventario** (se valoran al precio con el que se registraron);
