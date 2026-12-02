@@ -1,0 +1,324 @@
+/* Apartado de actividades PvE / PvP y gestión de jugadores */
+(function () {
+  'use strict';
+
+  // kind: 'mazmorra' (fama, crefi-fama, plata del suelo, plata de botín, nivel)
+  //       'farmeo'   (botín total repartido)
+  //       'pvp'      (botín total repartido)
+  const TIPOS = [
+    { id: 'grupal', label: 'Mazmorra grupal', grupo: 'PvE', kind: 'mazmorra' },
+    { id: 'estatica', label: 'Mazmorra estática', grupo: 'PvE', kind: 'mazmorra' },
+    { id: 'azul', label: 'Azul', grupo: 'PvE', kind: 'mazmorra' },
+    { id: 'dorada', label: 'Dorada', grupo: 'PvE', kind: 'mazmorra' },
+    { id: 'farmeo', label: 'Farmeo', grupo: 'PvE', kind: 'farmeo' },
+    { id: 'corruptas', label: 'Corruptas', grupo: 'PvP', kind: 'pvp' },
+    { id: 'hellgates', label: 'Hellgates', grupo: 'PvP', kind: 'pvp' },
+    { id: 'caminos', label: 'Caminos', grupo: 'PvP', kind: 'pvp' },
+    { id: 'faccion', label: 'Facción', grupo: 'PvP', kind: 'pvp' },
+    { id: 'bajadas', label: 'Bajadas', grupo: 'PvP', kind: 'pvp' },
+    { id: 'dragones', label: 'Dragones', grupo: 'PvP', kind: 'pvp', zona: true },
+    { id: 'gank', label: 'Gank', grupo: 'PvP', kind: 'pvp' },
+    { id: 'openworld', label: 'Open world', grupo: 'PvP', kind: 'pvp' },
+  ];
+  const TBY = Object.fromEntries(TIPOS.map((t) => [t.id, t]));
+  const ZONAS = { negra: 'Zona negra', naranja: 'Zona naranja' };
+
+  function db() { return Store.data; }
+  function player(id) { return db().jugadores.find((p) => p.id === id); }
+  function playerName(id) { const p = player(id); return p ? p.nombre : '(desconocido)'; }
+
+  /** Reparto: siempre cuento yo + los compañeros elegidos */
+  function calc(a) {
+    const t = TBY[a.tipo] || {};
+    const n = 1 + (a.participantes || []).length;
+    if (t.kind === 'mazmorra') {
+      const botin = Number(a.plataBotin) || 0;
+      const suelo = Number(a.plataSuelo) || 0;
+      const porPersona = botin / n;
+      return { n, total: botin + suelo, porPersona, mia: porPersona + suelo, fama: Number(a.fama) || 0, crefi: Number(a.crefiFama) || 0 };
+    }
+    const botin = Number(a.botin) || 0;
+    return { n, total: botin, porPersona: botin / n, mia: botin / n, fama: 0, crefi: 0 };
+  }
+
+  function render(el, parts) {
+    if (parts[0] === 'jugadores') return renderPlayers(el);
+    const id = parts[1];
+    if (!id) return renderList(el);
+    if (id === 'nueva') return renderEditor(el, null);
+    const a = db().actividades.find((x) => x.id === id);
+    if (!a) { el.innerHTML = '<p class="empty">No existe esa actividad.</p>'; return; }
+    return renderEditor(el, a);
+  }
+
+  function tipoOptions(sel, withAll) {
+    const groups = {};
+    TIPOS.forEach((t) => (groups[t.grupo] = groups[t.grupo] || []).push(t));
+    return (withAll ? `<option value="">Todas las actividades</option>` : '') +
+      Object.entries(groups).map(([g, ts]) => `<optgroup label="${g}">${ts.map((t) =>
+        `<option value="${t.id}" ${sel === t.id ? 'selected' : ''}>${t.label}</option>`).join('')}</optgroup>`).join('') +
+      (withAll ? `<option value="@pve" ${sel === '@pve' ? 'selected' : ''}>— Todo PvE —</option><option value="@pvp" ${sel === '@pvp' ? 'selected' : ''}>— Todo PvP —</option>` : '');
+  }
+
+  function describe(a) {
+    const t = TBY[a.tipo] || {};
+    const bits = [];
+    if (t.kind === 'mazmorra' && a.nivel) bits.push(U.tierLabel(a.nivel, a.nivelEnc));
+    if (t.zona && a.zona) bits.push(ZONAS[a.zona]);
+    return bits.join(' · ');
+  }
+
+  /* ---------- Listado ---------- */
+  function renderList(el) {
+    const f = renderList.f || (renderList.f = { tipo: '', jugador: '', desde: '', hasta: '' });
+    const list = db().actividades.filter((a) => {
+      const t = TBY[a.tipo] || {};
+      if (f.tipo === '@pve' && t.grupo !== 'PvE') return false;
+      if (f.tipo === '@pvp' && t.grupo !== 'PvP') return false;
+      if (f.tipo && f.tipo[0] !== '@' && a.tipo !== f.tipo) return false;
+      if (f.jugador && !(a.participantes || []).includes(f.jugador)) return false;
+      if (f.desde && a.fecha < f.desde) return false;
+      if (f.hasta && a.fecha > f.hasta) return false;
+      return true;
+    }).sort((x, y) => (y.fecha || '').localeCompare(x.fecha || '') || y.creado - x.creado);
+    const cs = list.map(calc);
+
+    el.innerHTML = `
+      <div class="page-head">
+        <h1>Actividades PvE y PvP</h1>
+        <div class="actions"><a class="btn" href="#/jugadores">Jugadores (${db().jugadores.length})</a>
+          <a class="btn primary" href="#/actividades/nueva">+ Nueva actividad</a></div>
+      </div>
+      <div class="filters card">
+        <label>Tipo<select id="f-tipo">${tipoOptions(f.tipo, true)}</select></label>
+        <label>Con<select id="f-jug"><option value="">Cualquiera</option>${db().jugadores.slice().sort(byName).map((p) =>
+          `<option value="${p.id}" ${f.jugador === p.id ? 'selected' : ''}>${U.esc(p.nombre)}</option>`).join('')}</select></label>
+        <label>Desde<input type="date" id="f-desde" value="${f.desde}"></label>
+        <label>Hasta<input type="date" id="f-hasta" value="${f.hasta}"></label>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Actividades</span><b>${list.length}</b></div>
+        <div class="stat"><span>Mi plata total</span><b>${U.fmt(U.sum(cs, (c) => c.mia))}</b></div>
+        <div class="stat"><span>Botín total generado</span><b>${U.fmt(U.sum(cs, (c) => c.total))}</b></div>
+        <div class="stat"><span>Fama</span><b>${U.fmt(U.sum(cs, (c) => c.fama))}</b></div>
+        <div class="stat"><span>Crefi-fama</span><b>${U.fmt(U.sum(cs, (c) => c.crefi))}</b></div>
+      </div>
+      ${list.length ? `<div class="table-wrap"><table class="tbl hover">
+        <thead><tr><th>Fecha</th><th>Actividad</th><th>Detalle</th><th>Con</th><th class="r">Botín total</th><th class="r">Por persona</th><th class="r">Mi parte</th><th class="r">Fama</th></tr></thead>
+        <tbody>${list.map((a, i) => `<tr data-go="#/actividades/${a.id}" tabindex="0">
+          <td>${U.fmtDate(a.fecha)}</td>
+          <td><span class="tag tag-${(TBY[a.tipo] || {}).grupo === 'PvP' ? 'pvp' : 'pve'}">${U.esc((TBY[a.tipo] || {}).label || a.tipo)}</span></td>
+          <td>${U.esc(describe(a))}</td>
+          <td class="who">${(a.participantes || []).map((p) => `<span class="chip">${U.esc(playerName(p))}</span>`).join('') || '<span class="muted">Solo</span>'}</td>
+          <td class="r">${U.fmt(cs[i].total)}</td>
+          <td class="r">${U.fmt(cs[i].porPersona)}</td>
+          <td class="r"><b>${U.fmt(cs[i].mia)}</b></td>
+          <td class="r">${cs[i].fama ? U.fmt(cs[i].fama) : '—'}</td></tr>`).join('')}</tbody>
+      </table></div>` : '<p class="empty">No hay actividades con estos filtros.</p>'}`;
+
+    const upd = () => {
+      f.tipo = U.$('#f-tipo', el).value; f.jugador = U.$('#f-jug', el).value;
+      f.desde = U.$('#f-desde', el).value; f.hasta = U.$('#f-hasta', el).value;
+      renderList(el);
+    };
+    ['#f-tipo', '#f-jug', '#f-desde', '#f-hasta'].forEach((s) => U.$(s, el).addEventListener('change', upd));
+  }
+
+  function byName(a, b) { return a.nombre.localeCompare(b.nombre, 'es'); }
+
+  /* ---------- Editor ---------- */
+  function renderEditor(el, a) {
+    const isNew = !a;
+    const v = a ? Object.assign({}, a) : { tipo: 'grupal', fecha: U.today(), participantes: [], nivel: 6, nivelEnc: 0, zona: 'negra' };
+    let selected = new Set(v.participantes || []);
+
+    el.innerHTML = `
+      <div class="page-head"><div><a href="#/actividades" class="back">← Actividades</a>
+        <h1>${isNew ? 'Nueva actividad' : 'Editar actividad'}</h1></div></div>
+      <form class="card form" id="f-act" autocomplete="off">
+        <div class="grid3">
+          <label>Actividad<select name="tipo">${tipoOptions(v.tipo)}</select></label>
+          <label>Fecha<input type="date" name="fecha" value="${U.esc(v.fecha)}"></label>
+          <label class="k-mazmorra">Nivel de la mazmorra
+            <span class="row"><select name="nivel">${[1, 2, 3, 4, 5, 6, 7, 8].map((x) => `<option value="${x}" ${Number(v.nivel) === x ? 'selected' : ''}>T${x}</option>`).join('')}</select>
+            <select name="nivelEnc">${[0, 1, 2, 3, 4].map((x) => `<option value="${x}" ${Number(v.nivelEnc || 0) === x ? 'selected' : ''}>.${x}</option>`).join('')}</select></span></label>
+          <label class="k-zona">Zona<select name="zona">${Object.entries(ZONAS).map(([k, l]) => `<option value="${k}" ${v.zona === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        </div>
+
+        <div class="grid4 k-mazmorra">
+          <label>Fama${U.numInput('fama', v.fama)}</label>
+          <label>Crefi-fama${U.numInput('crefiFama', v.crefiFama)}</label>
+          <label>Plata del suelo <small>(solo mía)</small>${U.numInput('plataSuelo', v.plataSuelo)}</label>
+          <label>Plata de botín <small>(se reparte)</small>${U.numInput('plataBotin', v.plataBotin)}</label>
+        </div>
+        <div class="grid4 k-botin">
+          <label>Botín total${U.numInput('botin', v.botin)}</label>
+        </div>
+
+        <h2>Con quién</h2>
+        <p class="hint">Tú cuentas siempre en el reparto. Marca a los compañeros que han participado.</p>
+        <div class="players" id="pl"></div>
+        <div class="row add-player"><input type="text" id="np" placeholder="Nombre de un jugador nuevo"><button type="button" class="btn small" id="np-add">+ Añadir jugador</button></div>
+
+        <div class="calc-box" id="res"></div>
+
+        <label>Notas<textarea name="notas" rows="2">${U.esc(v.notas || '')}</textarea></label>
+        <div class="form-foot"><div></div>
+          <div class="actions">${!isNew ? '<button type="button" class="btn danger" id="del">Eliminar</button>' : ''}
+            <a class="btn" href="#/actividades">Cancelar</a><button class="btn primary" type="submit">Guardar</button></div></div>
+      </form>`;
+
+    const form = U.$('#f-act', el);
+
+    const drawPlayers = () => {
+      const list = db().jugadores.slice().sort(byName);
+      U.$('#pl', form).innerHTML = list.length ? list.map((p) =>
+        `<label class="pchip ${selected.has(p.id) ? 'on' : ''}"><input type="checkbox" value="${p.id}" ${selected.has(p.id) ? 'checked' : ''}>${U.esc(p.nombre)}</label>`).join('')
+        : '<span class="muted">Aún no hay jugadores. Añade el primero abajo.</span>';
+    };
+
+    const read = () => {
+      const fd = new FormData(form);
+      const o = {
+        tipo: fd.get('tipo'), fecha: fd.get('fecha') || U.today(),
+        participantes: Array.from(selected), notas: fd.get('notas') || '',
+      };
+      const t = TBY[o.tipo];
+      if (t.kind === 'mazmorra') {
+        o.nivel = Number(fd.get('nivel')); o.nivelEnc = Number(fd.get('nivelEnc'));
+        o.fama = U.parseNum(fd.get('fama')); o.crefiFama = U.parseNum(fd.get('crefiFama'));
+        o.plataSuelo = U.parseNum(fd.get('plataSuelo')); o.plataBotin = U.parseNum(fd.get('plataBotin'));
+      } else {
+        o.botin = U.parseNum(fd.get('botin'));
+      }
+      if (t.zona) o.zona = fd.get('zona');
+      return o;
+    };
+
+    const refresh = () => {
+      const tipo = U.$('[name=tipo]', form).value;
+      const t = TBY[tipo];
+      U.$$('.k-mazmorra', form).forEach((x) => (x.hidden = t.kind !== 'mazmorra'));
+      U.$$('.k-botin', form).forEach((x) => (x.hidden = t.kind === 'mazmorra'));
+      U.$$('.k-zona', form).forEach((x) => (x.hidden = !t.zona));
+      const c = calc(read());
+      U.$('#res', form).innerHTML = t.kind === 'mazmorra'
+        ? `<div><span>Participantes</span><b>${c.n}</b></div>
+           <div><span>Botín ÷ ${c.n}</span><b>${U.fmt(c.porPersona)}</b></div>
+           <div><span>+ Plata del suelo</span><b>${U.fmt(c.mia - c.porPersona)}</b></div>
+           <div class="hl"><span>Mi plata total</span><b>${U.fmt(c.mia)}</b></div>`
+        : `<div><span>Participantes</span><b>${c.n}</b></div>
+           <div><span>Botín total</span><b>${U.fmt(c.total)}</b></div>
+           <div class="hl"><span>Parte por persona</span><b>${U.fmt(c.porPersona)}</b></div>`;
+    };
+
+    form.addEventListener('input', refresh);
+    form.addEventListener('change', (e) => {
+      if (e.target.matches('#pl input[type=checkbox]')) {
+        e.target.checked ? selected.add(e.target.value) : selected.delete(e.target.value);
+        e.target.closest('.pchip').classList.toggle('on', e.target.checked);
+      }
+      refresh();
+    });
+    const addPlayer = () => {
+      const inp = U.$('#np', form);
+      const p = ensurePlayer(inp.value);
+      if (!p) return;
+      selected.add(p.id);
+      inp.value = '';
+      drawPlayers(); refresh();
+    };
+    U.$('#np-add', form).addEventListener('click', addPlayer);
+    U.$('#np', form).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addPlayer(); } });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const o = read();
+      if (isNew) {
+        a = Object.assign({ id: U.uid(), creado: Date.now() }, o);
+        db().actividades.push(a);
+      } else {
+        // conservar solo los campos del tipo actual
+        Object.keys(a).forEach((k) => { if (!['id', 'creado'].includes(k)) delete a[k]; });
+        Object.assign(a, o);
+      }
+      Store.save();
+      U.toast('Actividad guardada', 'ok');
+      location.hash = '#/actividades';
+    });
+    const del = U.$('#del', form);
+    if (del) del.addEventListener('click', () => {
+      if (!confirm('¿Eliminar esta actividad?')) return;
+      db().actividades = db().actividades.filter((x) => x.id !== a.id);
+      Store.save();
+      location.hash = '#/actividades';
+    });
+
+    drawPlayers();
+    refresh();
+  }
+
+  function ensurePlayer(name) {
+    name = String(name || '').trim();
+    if (!name) return null;
+    let p = db().jugadores.find((x) => x.nombre.toLowerCase() === name.toLowerCase());
+    if (!p) {
+      p = { id: U.uid(), nombre: name };
+      db().jugadores.push(p);
+      Store.save();
+    }
+    return p;
+  }
+
+  /* ---------- Jugadores ---------- */
+  function renderPlayers(el) {
+    const stats = {};
+    for (const a of db().actividades) {
+      const c = calc(a);
+      for (const pid of a.participantes || []) {
+        const s = (stats[pid] = stats[pid] || { n: 0, plata: 0, ultima: '' });
+        s.n++; s.plata += c.porPersona;
+        if ((a.fecha || '') > s.ultima) s.ultima = a.fecha;
+      }
+    }
+    const list = db().jugadores.slice().sort((a, b) => ((stats[b.id] || {}).n || 0) - ((stats[a.id] || {}).n || 0) || byName(a, b));
+    el.innerHTML = `
+      <div class="page-head"><div><a href="#/actividades" class="back">← Actividades</a><h1>Jugadores</h1></div></div>
+      <div class="card">
+        <div class="row add-player"><input type="text" id="np" placeholder="Nombre del jugador"><button class="btn primary small" id="np-add">+ Añadir</button></div>
+        ${list.length ? `<table class="tbl">
+          <thead><tr><th>Jugador</th><th class="r">Actividades juntos</th><th class="r">Plata que se ha llevado</th><th>Última</th><th></th></tr></thead>
+          <tbody>${list.map((p) => {
+            const s = stats[p.id] || { n: 0, plata: 0, ultima: '' };
+            return `<tr><td><input type="text" class="pname" data-id="${p.id}" value="${U.esc(p.nombre)}"></td>
+              <td class="r">${s.n}</td><td class="r">${U.fmt(s.plata)}</td><td>${U.fmtDate(s.ultima)}</td>
+              <td class="r"><button class="btn small" data-filter="${p.id}">Ver actividades</button>
+                <button class="icon-btn" data-del="${p.id}" title="Eliminar">✕</button></td></tr>`;
+          }).join('')}</tbody></table>` : '<p class="empty">Todavía no hay jugadores.</p>'}
+      </div>`;
+
+    const add = () => { if (ensurePlayer(U.$('#np', el).value)) renderPlayers(el); };
+    U.$('#np-add', el).addEventListener('click', add);
+    U.$('#np', el).addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+    U.$$('.pname', el).forEach((inp) => inp.addEventListener('change', () => {
+      const p = player(inp.dataset.id);
+      const nn = inp.value.trim();
+      if (!nn) { inp.value = p.nombre; return; }
+      p.nombre = nn; Store.save(); U.toast('Nombre actualizado', 'ok');
+    }));
+    U.$$('[data-del]', el).forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.del;
+      const n = (stats[id] || {}).n || 0;
+      if (n) { alert(`No se puede eliminar: aparece en ${n} actividad(es). Puedes renombrarlo.`); return; }
+      if (!confirm('¿Eliminar este jugador?')) return;
+      db().jugadores = db().jugadores.filter((p) => p.id !== id);
+      Store.save(); renderPlayers(el);
+    }));
+    U.$$('[data-filter]', el).forEach((b) => b.addEventListener('click', () => {
+      renderList.f = { tipo: '', jugador: b.dataset.filter, desde: '', hasta: '' };
+      location.hash = '#/actividades';
+    }));
+  }
+
+  window.Actividades = { render: render, calc: calc, TIPOS: TIPOS };
+})();
