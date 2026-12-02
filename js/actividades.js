@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  // kind: 'mazmorra' (fama, crefi-fama, plata del suelo, plata de botín, nivel)
+  // kind: 'mazmorra' (fama, credi-fama, plata del suelo, plata de botín, nivel)
   //       'farmeo'   (botín total repartido)
   //       'pvp'      (botín total repartido)
   const TIPOS = [
@@ -101,7 +101,7 @@
         <div class="stat"><span>Mi plata total</span><b>${U.fmt(U.sum(cs, (c) => c.mia))}</b></div>
         <div class="stat"><span>Botín total generado</span><b>${U.fmt(U.sum(cs, (c) => c.total))}</b></div>
         <div class="stat"><span>Fama</span><b>${U.fmt(U.sum(cs, (c) => c.fama))}</b></div>
-        <div class="stat"><span>Crefi-fama</span><b>${U.fmt(U.sum(cs, (c) => c.crefi))}</b></div>
+        <div class="stat"><span>Credi-fama</span><b>${U.fmt(U.sum(cs, (c) => c.crefi))}</b></div>
       </div>
       ${list.length ? `<div class="table-wrap"><table class="tbl hover">
         <thead><tr><th>Fecha</th><th>Actividad</th><th>Detalle</th><th>Con</th><th class="r">Botín total</th><th class="r">Por persona</th><th class="r">Mi parte</th><th class="r">Fama</th></tr></thead>
@@ -147,7 +147,7 @@
 
         <div class="grid4 k-mazmorra">
           <label>Fama${U.numInput('fama', v.fama)}</label>
-          <label>Crefi-fama${U.numInput('crefiFama', v.crefiFama)}</label>
+          <label>Credi-fama${U.numInput('crefiFama', v.crefiFama)}</label>
           <label>Plata del suelo <small>(solo mía)</small>${U.numInput('plataSuelo', v.plataSuelo)}</label>
           <label>Plata de botín <small>(se reparte)</small>${U.numInput('plataBotin', v.plataBotin)}</label>
         </div>

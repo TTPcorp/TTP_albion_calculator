@@ -16,7 +16,7 @@ Es una web local: **abre `index.html` en el navegador**, sin instalar nada. Los 
 - Los precios son netos (no se calculan tasas de mercado). Los campos numéricos aceptan `1.250`, `2,5k`, `1,2m`…
 
 ### Actividades
-- PvE con fama: **Mazmorra grupal, estática y cofres azules y dorados de los Caminos** (nivel, fama, crefi-fama, plata del suelo y plata de botín). El botín se divide entre los participantes y a tu parte se suma la plata del suelo.
+- PvE con fama: **Mazmorra grupal, estática y cofres azules y dorados de los Caminos** (nivel, fama, credi-fama, plata del suelo y plata de botín). El botín se divide entre los participantes y a tu parte se suma la plata del suelo.
 - **Farmeo**: botín total y parte por persona.
 - PvP: **Corruptas, Hellgates, Caminos, Facción, Bajadas, Dragones (zona negra/naranja), Gank, Open world**: botín y parte por persona.
 - Lista de **jugadores** reutilizable, con filtros por tipo, jugador y fechas.
