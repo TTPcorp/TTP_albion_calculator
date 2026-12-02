@@ -8,8 +8,8 @@
   const TIPOS = [
     { id: 'grupal', label: 'Mazmorra grupal', grupo: 'PvE', kind: 'mazmorra' },
     { id: 'estatica', label: 'Mazmorra estática', grupo: 'PvE', kind: 'mazmorra' },
-    { id: 'azul', label: 'Azul', grupo: 'PvE', kind: 'mazmorra' },
-    { id: 'dorada', label: 'Dorada', grupo: 'PvE', kind: 'mazmorra' },
+    { id: 'azul', label: 'Cofre azul (Caminos)', grupo: 'PvE', kind: 'mazmorra' },
+    { id: 'dorada', label: 'Cofre dorado (Caminos)', grupo: 'PvE', kind: 'mazmorra' },
     { id: 'farmeo', label: 'Farmeo', grupo: 'PvE', kind: 'farmeo' },
     { id: 'corruptas', label: 'Corruptas', grupo: 'PvP', kind: 'pvp' },
     { id: 'hellgates', label: 'Hellgates', grupo: 'PvP', kind: 'pvp' },
@@ -139,7 +139,7 @@
         <div class="grid3">
           <label>Actividad<select name="tipo">${tipoOptions(v.tipo)}</select></label>
           <label>Fecha<input type="date" name="fecha" value="${U.esc(v.fecha)}"></label>
-          <label class="k-mazmorra">Nivel de la mazmorra
+          <label class="k-mazmorra">Nivel
             <span class="row"><select name="nivel">${[1, 2, 3, 4, 5, 6, 7, 8].map((x) => `<option value="${x}" ${Number(v.nivel) === x ? 'selected' : ''}>T${x}</option>`).join('')}</select>
             <select name="nivelEnc">${[0, 1, 2, 3, 4].map((x) => `<option value="${x}" ${Number(v.nivelEnc || 0) === x ? 'selected' : ''}>.${x}</option>`).join('')}</select></span></label>
           <label class="k-zona">Zona<select name="zona">${Object.entries(ZONAS).map(([k, l]) => `<option value="${k}" ${v.zona === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
