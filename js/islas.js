@@ -33,10 +33,19 @@
     return f.c + (foco ? f.b : 0);
   }
 
+  function premium() { return !!db().ajustes.islaPremium; }
+  /** Horas hasta cosechar/crecer: con premium los animales tardan la mitad */
+  function growHours(id) {
+    const f = FARM[id];
+    if (!f) return 0;
+    return isAnimal(id) && premium() ? f.h / 2 : f.h;
+  }
+  function canFeed(tipo) { return tipo === 'cultivo' || tipo === 'hierba'; }
+
   function readyAt(p) {
     const f = FARM[p.item];
     if (!f || !p.plantado) return null;
-    return new Date(p.plantado).getTime() + f.h * 3600e3;
+    return new Date(p.plantado).getTime() + growHours(p.item) * 3600e3;
   }
   function status(p) {
     if (!FARM[p.item]) return { ready: false, text: '' };
@@ -66,7 +75,7 @@
     const devueltas = Number(l.devueltas) || 0;
     const perdidas = Math.max(0, sembrado - devueltas);
     const coste = perdidas * (Number(l.precioSemilla) || 0);
-    const ingreso = (Number(l.cosechado) || 0) * (Number(l.precioVenta) || 0);
+    const ingreso = l.alimento ? 0 : (Number(l.cosechado) || 0) * (Number(l.precioVenta) || 0);
     return { sembrado, devueltas, perdidas, sobran: Math.max(0, devueltas - sembrado), coste, ingreso };
   }
 
@@ -79,6 +88,7 @@
       ingresos, semillas, otros, neto: ingresos - semillas - otros,
       semPerdidas: U.sum(ls.filter((x) => !x.animal), (x) => x.perdidas),
       criasPerdidas: U.sum(ls.filter((x) => x.animal), (x) => x.perdidas),
+      alimento: U.sum((d.lineas || []).filter((l) => l.alimento), (l) => Number(l.cosechado) || 0),
     };
   }
 
@@ -115,6 +125,7 @@
       <div class="page-head">
         <h1>Islas</h1>
         <div class="actions">
+          <label class="chk prem"><input type="checkbox" id="premium" ${premium() ? 'checked' : ''}> Tengo premium <small>(los animales crecen en la mitad de tiempo)</small></label>
           <a class="btn" href="#/islas/isla/nueva">+ Nueva isla</a>
           <a class="btn primary" href="#/islas/dia/nuevo">+ Registrar cosecha del día</a>
         </div>
@@ -157,6 +168,12 @@
       </table></div>` : '<p class="empty">Todavía no hay días registrados en este periodo.</p>'}`;
 
     U.$$('[data-per]', el).forEach((b) => b.addEventListener('click', () => { renderMain.per = b.dataset.per; renderMain(el); }));
+    U.$('#premium', el).addEventListener('change', (e) => {
+      db().ajustes.islaPremium = e.target.checked;
+      Store.save();
+      U.toast(e.target.checked ? 'Premium activado' : 'Premium desactivado', 'ok');
+      renderMain(el);
+    });
     drawChart(el, per, dias);
     window.onresize = () => { if (U.$('#ch-islas')) drawChart(el, per, dias); };
   }
@@ -242,7 +259,7 @@
           <span class="p-num">${i + 1}</span>
           <span class="p-type">${TIPOS[p.tipo].short}</span>
           <span class="p-item">${p.item ? U.esc(farmName(p.item)) : ''}</span>
-          ${p.item ? `<span class="p-qty">× ${U.fmt(p.cantidad)}${p.foco ? ' · foco' : ''}</span>` : ''}
+          ${p.item ? `<span class="p-qty">× ${U.fmt(p.cantidad)}${p.foco ? ' · foco' : ''}${p.alimento && canFeed(p.tipo) ? ' · alimento' : ''}</span>` : ''}
           ${p.item ? `<span class="p-st">${st.text}</span>` : ''}
         </button>`;
       }).join('');
@@ -267,7 +284,8 @@
           <div class="field-btn"><button type="button" class="btn small" id="p-now">Plantado ahora</button></div>
           <label class="span2">Nota${'<input type="text" name="p-nota" value="' + U.esc(first.nota || '') + '">'}</label>
         </div>
-        ${first.item && FARM[first.item] ? `<p class="hint">${U.esc(farmName(first.item))}: ${FARM[first.item].h} h hasta ${isAnimal(first.item) ? 'crecer' : 'cosechar'} ·
+        ${canFeed(first.tipo) ? `<label class="chk"><input type="checkbox" name="p-alimento" ${first.alimento ? 'checked' : ''}> La cosecha es para alimentar a mis animales <small>(no se vende)</small></label>` : ''}
+        ${first.item && FARM[first.item] ? `<p class="hint">${U.esc(farmName(first.item))}: ${U.fmt(growHours(first.item), 1)} h hasta ${isAnimal(first.item) ? 'crecer' + (premium() ? ' (con premium)' : '') : 'cosechar'} ·
           se recupera de media un ${U.pct(expectedReturn(first.item, false), 0)} de ${isAnimal(first.item) ? 'crías' : 'semillas'} sin foco y un ${U.pct(expectedReturn(first.item, true), 0)} con foco ·
           produce: ${U.esc(FARM[first.item].pn)}.</p>` : ''}`;
     };
@@ -290,6 +308,7 @@
       if (n === 'p-item') apply((p) => { p.item = e.target.value; });
       if (n === 'p-cant') apply((p) => { p.cantidad = U.parseNum(e.target.value); });
       if (n === 'p-foco') apply((p) => { p.foco = e.target.checked; });
+      if (n === 'p-alimento') apply((p) => { p.alimento = e.target.checked; });
       if (n === 'p-plantado') apply((p) => { p.plantado = e.target.value || null; });
       if (n === 'p-nota') apply((p) => { p.nota = e.target.value; });
     });
@@ -333,7 +352,7 @@
   }
 
   function newParcel() {
-    return { id: U.uid(), tipo: 'vacia', item: '', cantidad: 9, foco: false, plantado: null, nota: '' };
+    return { id: U.uid(), tipo: 'vacia', item: '', cantidad: 9, foco: false, alimento: false, plantado: null, nota: '' };
   }
 
   /* ---------- Registro diario ---------- */
@@ -344,8 +363,9 @@
       for (const p of isla.parcelas) {
         if (!FARM[p.item]) continue;
         if (!todas && !status(p).ready) continue;
-        const k = p.item + (p.foco ? '|f' : '');
-        const l = by[k] || (by[k] = { item: p.item, foco: !!p.foco, sembrado: 0, parcelas: [] });
+        const ali = !!p.alimento && canFeed(p.tipo);
+        const k = p.item + (p.foco ? '|f' : '') + (ali ? '|a' : '');
+        const l = by[k] || (by[k] = { item: p.item, foco: !!p.foco, alimento: ali, sembrado: 0, parcelas: [] });
         l.sembrado += Number(p.cantidad) || 0;
         l.parcelas.push(isla.id + ':' + p.id);
       }
@@ -366,6 +386,7 @@
       <div class="dline-head">
         <select name="item">${farmOptions(null, l.item)}</select>
         <span class="muted small exp">${f ? `Recuperación media: ${U.pct(expectedReturn(l.item, l.foco), 0)}${l.foco ? ' (con foco)' : ''}` : ''}</span>
+        <label class="chk small-chk" ${animal ? 'hidden' : ''}><input type="checkbox" name="alimento" ${l.alimento && !animal ? 'checked' : ''}> Para alimentar animales</label>
         <button type="button" class="icon-btn del-line" title="Quitar">✕</button>
       </div>
       <div class="grid6">
@@ -377,8 +398,9 @@
         <label class="spacer"></label>
         <label class="span2">Producto obtenido<input type="text" name="producto" value="${U.esc(l.producto || '')}"></label>
         <label>Cantidad obtenida${U.numInput('cosechado', l.cosechado)}</label>
-        <label>${ico('plata')}Precio de venta${U.numInput('precioVenta', l.precioVenta)}</label>
-        <label>Ingreso<output class="out ing">0</output></label>
+        <label ${l.alimento && !animal ? 'hidden' : ''}>${ico('plata')}Precio de venta${U.numInput('precioVenta', l.precioVenta)}</label>
+        <label ${l.alimento && !animal ? 'hidden' : ''}>Ingreso<output class="out ing">0</output></label>
+        <p class="hint feed-note span2" ${l.alimento && !animal ? '' : 'hidden'}>Se guarda para alimentar a los animales: no cuenta como ingreso.</p>
       </div>
     </div>`;
   }
@@ -428,6 +450,7 @@
     const readLines = () => U.$$('.dline', lines).map((d) => ({
       item: U.$('[name=item]', d).value,
       foco: d.dataset.foco === '1',
+      alimento: !isAnimal(U.$('[name=item]', d).value) && U.$('[name=alimento]', d).checked,
       parcelas: d.dataset.parcelas ? d.dataset.parcelas.split(',') : [],
       sembrado: U.parseNum(U.$('[name=sembrado]', d).value),
       devueltas: U.parseNum(U.$('[name=devueltas]', d).value),
@@ -446,6 +469,7 @@
           sembrado: U.parseNum(U.$('[name=sembrado]', d).value), devueltas: U.parseNum(U.$('[name=devueltas]', d).value),
           precioSemilla: U.parseNum(U.$('[name=precioSemilla]', d).value),
           cosechado: U.parseNum(U.$('[name=cosechado]', d).value), precioVenta: U.parseNum(U.$('[name=precioVenta]', d).value),
+          alimento: U.$('[name=alimento]', d).checked && !isAnimal(U.$('[name=item]', d).value),
         });
         U.$('.perd', d).textContent = c.sobran ? `0 (sobran ${U.fmt(c.sobran)})` : U.fmt(c.perdidas);
         U.$('.coste', d).textContent = U.fmt(c.coste);
@@ -458,18 +482,26 @@
         <div><span>${ico('plata')}Otros gastos</span><b class="neg">${U.fmt(c.otros)}</b></div>
         <div class="hl"><span>${ico('plata')}Beneficio neto del día</span><b>${U.fmtSigned(c.neto)}</b></div>
         <div><span>Semillas perdidas</span><b>${U.fmt(c.semPerdidas)}</b></div>
-        <div><span>Crías perdidas</span><b>${U.fmt(c.criasPerdidas)}</b></div>`;
+        <div><span>Crías perdidas</span><b>${U.fmt(c.criasPerdidas)}</b></div>
+        ${c.alimento ? `<div><span>Cosecha para alimentar animales</span><b>${U.fmt(c.alimento)}</b></div>` : ''}`;
     };
 
     form.addEventListener('input', refresh);
     form.addEventListener('change', (e) => {
+      if (e.target.name === 'alimento') {
+        const d = e.target.closest('.dline');
+        const on = e.target.checked;
+        U.$('[name=precioVenta]', d).closest('label').hidden = on;
+        U.$('.ing', d).closest('label').hidden = on;
+        U.$('.feed-note', d).hidden = !on;
+      }
       if (e.target.name === 'item') {
         const d = e.target.closest('.dline');
         const id = e.target.value;
         const pr = db().ajustes.islaPrecios[id] || {};
         const fresh = document.createElement('div');
         fresh.innerHTML = lineHTML({
-          item: id, foco: d.dataset.foco === '1', parcelas: [],
+          item: id, foco: d.dataset.foco === '1', parcelas: [], alimento: U.$('[name=alimento]', d).checked,
           sembrado: U.$('[name=sembrado]', d).value, devueltas: U.$('[name=devueltas]', d).value,
           precioSemilla: pr.semilla || '', producto: FARM[id] ? FARM[id].pn : '', cosechado: '', precioVenta: pr.venta || '',
         });

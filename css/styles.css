@@ -366,3 +366,6 @@ output.ing { color: var(--pos); }
   .parcel-grid { grid-template-columns: repeat(2, 1fr); }
 }
 #add-line, #add-otro { margin-bottom: 14px; }
+.page-head .actions label.prem { margin: 0 8px 0 0; font-size: 13px; }
+.dline-head label.small-chk { margin: 0; font-size: 13px; white-space: nowrap; }
+.grid6 .feed-note { align-self: center; margin: 0 0 12px; }
