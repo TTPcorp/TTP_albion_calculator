@@ -257,7 +257,7 @@
     el.innerHTML = `
       <div class="page-head home-head">
         <div><p class="home-kicker">Resumen general</p>
-          <h1>${user ? `Hola, <span class="gold">${U.esc(user)}</span>` : 'TTP Albion Tools'}</h1></div>
+          <h1>${user ? `Hola, <span class="gold">${U.esc(user)}</span>` : 'TTP Albion Manager'}</h1></div>
         <div class="seg">${Object.entries(PERIODOS).map(([k, l]) => `<button type="button" data-per="${k}" class="${per === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       </div>
 

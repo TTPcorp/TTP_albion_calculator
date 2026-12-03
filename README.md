@@ -1,4 +1,4 @@
-# TTP Albion Calculator
+# TTP Albion Manager
 
 Herramienta personal para **Albion Online**: facturas de refinado y crafteo, registro de actividades PvE/PvP y calculadora de recursos.
 
@@ -76,7 +76,7 @@ python3 tools/build_data.py
 ```
 
 ## Logo e iconos
-- `img/brand/logo.svg`: escudo de la barra superior y favicon de la pestaña (la pestaña siempre muestra «Albion Tools»).
+- `img/brand/logo.svg`: escudo de la barra superior y favicon de la pestaña (la pestaña siempre muestra «Albion Manager»).
 - `img/brand/app-icon.svg` y sus PNG (`icon-192`, `icon-512`, `apple-touch-icon`): icono de aplicación, usado por `manifest.webmanifest` al instalar la web o añadirla a la pantalla de inicio.
-- `img/brand/albion-tools.ico`: icono para el acceso directo de escritorio en Windows.
-- **`Crear acceso directo.bat`**: doble clic y crea en el escritorio el acceso directo **«TTP Albion Tools»** con el logo, que abre `index.html` con tu navegador predeterminado.
+- `img/brand/albion-manager.ico`: icono para el acceso directo de escritorio en Windows.
+- **`Crear acceso directo.bat`**: doble clic y crea en el escritorio el acceso directo **«TTP Albion Manager»** con el logo, que abre `index.html` con tu navegador predeterminado.

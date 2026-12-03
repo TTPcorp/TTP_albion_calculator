@@ -1,6 +1,6 @@
 {
-  "name": "TTP Albion Tools",
-  "short_name": "Albion Tools",
+  "name": "TTP Albion Manager",
+  "short_name": "Albion Manager",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

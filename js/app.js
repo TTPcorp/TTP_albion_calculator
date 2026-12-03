@@ -114,7 +114,7 @@
         <form class="modal" role="dialog" aria-modal="true" aria-labelledby="m-tit" autocomplete="off">
           <img class="modal-logo" src="img/brand/logo.svg" alt="">
           <p class="modal-kicker">TTP</p>
-          <h2 id="m-tit">${actual ? 'Tu nombre' : 'Te damos la bienvenida a <b>TTP Albion Tools</b>'}</h2>
+          <h2 id="m-tit">${actual ? 'Tu nombre' : 'Te damos la bienvenida a <b>TTP Albion Manager</b>'}</h2>
           <p>${actual ? 'Cambia el nombre con el que te mostramos en la web.'
             : 'Tus facturas, actividades e islas en un solo sitio. ¿Cómo te llamas?'}</p>
           <label>Tu nombre<input type="text" name="usuario" maxlength="40" value="${U.esc(actual)}" placeholder="p. ej. el nombre de tu personaje" required></label>
