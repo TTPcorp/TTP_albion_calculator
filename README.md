@@ -14,8 +14,9 @@ y mira de un vistazo tu beneficio, tus objetivos y tu fortuna.
 ![Sin conexión](https://img.shields.io/badge/funciona_sin_conexi%C3%B3n-%E2%9C%93-6fcf7c?style=flat-square)
 ![Idioma](https://img.shields.io/badge/idioma-espa%C3%B1ol-8fb3d1?style=flat-square)
 ![Albion Online](https://img.shields.io/badge/Albion_Online-herramienta_de_jugador-b58be0?style=flat-square)
+![Licencia](https://img.shields.io/badge/licencia-todos_los_derechos_reservados-d6ac4f?style=flat-square)
 
-[Empezar](#-empezar) · [Apartados](#-apartados) · [Cómo se calcula](#-cómo-se-calcula) · [Tus datos](#-tus-datos) · [Para desarrolladores](#-para-desarrolladores)
+[Empezar](#-empezar) · [Apartados](#-apartados) · [Cómo se calcula](#-cómo-se-calcula) · [Tus datos](#-tus-datos) · [Para desarrolladores](#-para-desarrolladores) · [Licencia](#-licencia)
 
 <img src="docs/img/inicio.png" alt="Página de inicio con el resumen de beneficios, la fortuna, la racha y los objetivos" width="900">
 
@@ -260,6 +261,14 @@ python3 tools/build_data.py
 
 ---
 
+## 📜 Licencia
+
+© 2026 **TTPcorp**. Todos los derechos reservados.
+
+Puedes **usar** TTP Albion Manager libremente para tu juego personal o el de tu gremio. Para **copiarlo, modificarlo, redistribuirlo o usarlo con fines comerciales** necesitas permiso por escrito. Tienes todos los detalles en el archivo [LICENSE](LICENSE).
+
+---
+
 <div align="center">
-<sub>Herramienta de jugadores para jugadores. Albion Online es una marca de Sandbox Interactive; este proyecto no está afiliado a ella.</sub>
+<sub>© 2026 TTPcorp · Herramienta de jugadores para jugadores. Albion Online es una marca de Sandbox Interactive; este proyecto no está afiliado a ella.</sub>
 </div>

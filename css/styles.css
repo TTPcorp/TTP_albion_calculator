@@ -662,3 +662,6 @@ a.home-tile:hover { border-color: #d6ac4f88; text-decoration: none; }
 .gremio-row .k-gremio-n { width: 260px; max-width: 100%; }
 .chip-gremio { border-color: #d6ac4f66; color: var(--gold); }
 .k-dividir { margin-bottom: 12px; }
+
+/* Pie de página con la autoría */
+.site-foot { max-width: 1280px; margin: -40px auto 0; padding: 0 24px 24px; text-align: center; color: #6e7580; font-size: 12px; }
