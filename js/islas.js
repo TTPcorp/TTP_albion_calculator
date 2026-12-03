@@ -36,11 +36,28 @@
   function canFeed(tipo) { return tipo === 'cultivo' || tipo === 'hierba'; }
 
   const CIUDADES = ['Bridgewatch', 'Fort Sterling', 'Lymhurst', 'Martlock', 'Thetford', 'Caerleon', 'Brecilien'];
+  /** Color característico de cada ciudad (tarjeta de la isla en la vista general) */
+  const CIUDAD_COLOR = [
+    [/bridge/, 'bridgewatch'], [/sterling|forster/, 'fortsterling'], [/lym/, 'lymhurst'],
+    [/martlock/, 'martlock'], [/thet|tetf/, 'thetford'], [/caerl/, 'caerleon'], [/breci/, 'brecilien'],
+  ];
+  function ciudadKey(c) {
+    const n = (c || '').toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
+    const hit = n && CIUDAD_COLOR.find(([re]) => re.test(n));
+    return hit ? hit[1] : '';
+  }
+  /** Nombre automático: «Ciudad - Dueño» (solo si el usuario no ha escrito uno) */
+  function autoNombre(ciudad, dueno) {
+    return [ciudad, dueno].map((x) => (x || '').trim()).filter(Boolean).join(' - ');
+  }
+  function islaNombre(i) { return (i.nombre || '').trim() || autoNombre(i.ciudad, i.dueno) || 'Isla'; }
   function islaById(id) { return id ? db().islas.find((x) => x.id === id) : null; }
   function islaLabel(id) {
     if (!id) return 'Sin isla asignada';
     const i = islaById(id);
-    return i ? (i.nombre || 'Isla') + (i.ciudad ? ' · ' + i.ciudad : '') : 'Isla eliminada';
+    if (!i) return 'Isla eliminada';
+    const n = islaNombre(i);
+    return n + (i.ciudad && !n.includes(i.ciudad) ? ' · ' + i.ciudad : '');
   }
   /** Precios recordados por isla (cada ciudad tiene su mercado). Si no hay, usa los antiguos generales. */
   function bucket(key, islaId) {
@@ -50,6 +67,13 @@
   function precioItem(islaId, item) { return bucket('islaPreciosIsla', islaId)[item] || db().ajustes.islaPrecios[item] || {}; }
   function precioComida(islaId, prod) { return bucket('islaComidaIsla', islaId)[prod] || (db().ajustes.islaComida || {})[prod] || ''; }
 
+
+  /** Dueños ya usados en otras islas + jugadores guardados */
+  function duenosConocidos() {
+    const set = new Set(db().islas.map((i) => (i.dueno || '').trim()).filter(Boolean));
+    (Store.data.jugadores || []).forEach((p) => p.nombre && set.add(p.nombre));
+    return [...set].sort((a, b) => a.localeCompare(b, 'es'));
+  }
 
   function farmOptions(kind, sel) {
     const ids = Object.keys(FARM).filter((id) => !kind || FARM[id].k === kind)
@@ -103,11 +127,12 @@
   }
 
   /* ---------- Página principal ---------- */
-  const PERIODOS = { '7d': '7 días', '30d': '30 días', all: 'Desde siempre' };
+  const PERIODOS = { '24h': 'Últimas 24 h', '7d': '7 días', '30d': '30 días', all: 'Desde siempre' };
+  const PER_MS = { '24h': 24 * 3600e3, '7d': 7 * 86400e3, '30d': 30 * 86400e3 };
 
   function renderMain(el) {
     const per = renderMain.per || '30d';
-    const desde = per === 'all' ? null : new Date(Date.now() - (per === '7d' ? 7 : 30) * 86400e3);
+    const desde = PER_MS[per] ? new Date(Date.now() - PER_MS[per]) : null;
     const islas = db().islas;
     const sinIsla = db().islaDias.some((d) => !islaById(d.islaId));
     let fIsla = renderMain.isla || '';
@@ -143,7 +168,7 @@
           <div class="stat"><span>Crías perdidas</span><b>${U.fmt(U.sum(cs, (c) => c.criasPerdidas))}</b></div>
           <div class="stat"><span>Beneficio medio por día</span><b>${dias.length ? U.fmtSigned(U.sum(cs, (c) => c.neto) / dias.length) : '—'}</b></div>
         </div>
-        <h3>Ingresos y gastos por día</h3>
+        <h3>Ingresos y gastos por ${per === '24h' ? 'hora' : 'día'}</h3>
         <div class="legend"><span><i class="sw s-gain"></i>Ingresos</span><span><i class="sw s-loss"></i>Semillas, crías, comida, impuestos y otros gastos</span></div>
         <div class="chart-box" id="ch-islas"></div>
       </section>
@@ -173,6 +198,25 @@
   function drawChart(el, per, dias) {
     const box = U.$('#ch-islas', el);
     const now = new Date();
+    if (per === '24h') {
+      const end = new Date(now); end.setMinutes(0, 0, 0);
+      const labels = [], tips = [], up = [], down = [];
+      const start = end.getTime() - 23 * 3600e3;
+      for (let i = 0; i < 24; i++) {
+        const h = new Date(start + i * 3600e3);
+        const hh = String(h.getHours()).padStart(2, '0');
+        labels.push(hh + 'h');
+        tips.push(String(h.getDate()).padStart(2, '0') + '/' + String(h.getMonth() + 1).padStart(2, '0') + ' ' + hh + ':00');
+        up.push(0); down.push(0);
+      }
+      for (const d of dias) {
+        const i = Math.floor((when(d).getTime() - start) / 3600e3);
+        if (i < 0 || i >= 24) continue;
+        const c = dayCalc(d);
+        up[i] += c.ingresos; down[i] += c.semillas + c.comida + c.impuestos + c.otros;
+      }
+      return Charts.gainLoss(box, { labels, tips, up, down, upName: 'Ingresos', downName: 'Gastos' });
+    }
     let first;
     if (per === 'all') {
       const ts = dias.map((d) => when(d).getTime());
@@ -201,9 +245,11 @@
   function islaCard(isla) {
     const counts = {};
     isla.parcelas.forEach((p) => { if (p.tipo !== 'vacia') counts[p.tipo] = (counts[p.tipo] || 0) + 1; });
-    return `<div class="isla-card card">
-      <div class="card-head"><h3 class="isla-name"><a href="#/islas/isla/${isla.id}">${U.esc(isla.nombre || 'Isla')}</a></h3><span class="tag tag-nivel">Nivel ${isla.nivel}</span></div>
-      ${isla.ciudad ? `<p class="muted small isla-city">${U.esc(isla.ciudad)}</p>` : ''}
+    const ck = ciudadKey(isla.ciudad);
+    const sub = [isla.ciudad, isla.dueno ? 'Dueño: ' + isla.dueno : ''].filter(Boolean).join(' · ');
+    return `<div class="isla-card card ${ck ? 'city city-' + ck : ''}">
+      <div class="card-head"><h3 class="isla-name"><a href="#/islas/isla/${isla.id}">${U.esc(islaNombre(isla))}</a></h3><span class="tag tag-nivel">Nivel ${isla.nivel}</span></div>
+      ${sub ? `<p class="muted small isla-city">${U.esc(sub)}</p>` : ''}
       <div class="mini-grid">${isla.parcelas.map((p) => `<i class="pt-${p.tipo}" title="${U.esc(TIPOS[p.tipo].n)}${p.item ? ' · ' + U.esc(farmName(p.item)) : ''}"></i>`).join('')}</div>
       <p class="muted small">${isla.parcelas.length} parcelas · ${Object.entries(counts).map(([k, v]) => `${v} ${TIPOS[k].short.toLowerCase()}`).join(' · ') || 'sin usar'}</p>
       <div class="isla-actions"><a class="btn small" href="#/islas/isla/${isla.id}">Editar isla</a><a class="btn small primary" href="#/islas/dia/nuevo/${isla.id}">Registrar cosecha</a></div>
@@ -214,18 +260,20 @@
   function renderIsla(el, isla) {
     const isNew = !isla;
     const draft = isla ? JSON.parse(JSON.stringify(isla))
-      : { id: U.uid(), nombre: '', ciudad: '', nivel: MAX_NIVEL, parcelas: [] };
+      : { id: U.uid(), nombre: '', ciudad: '', dueno: '', nivel: MAX_NIVEL, parcelas: [] };
     if (isNew) for (let i = 0; i < MAX_PARCELAS; i++) draft.parcelas.push(newParcel());
     const sel = new Set();
 
     el.innerHTML = `
       <div class="page-head"><div><a href="#/islas" class="back">← Islas</a>
-        <h1>${isNew ? 'Nueva isla' : U.esc(draft.nombre || 'Isla')}</h1></div></div>
+        <h1>${isNew ? 'Nueva isla' : U.esc(islaNombre(draft))}</h1></div></div>
       <form class="card form" id="f-isla" autocomplete="off">
         <div class="grid4">
-          <label>Nombre<input type="text" name="nombre" value="${U.esc(draft.nombre)}" placeholder="p. ej. Isla de Martlock"></label>
+          <label>Nombre <small>(vacío = «Ciudad - Dueño»)</small><input type="text" name="nombre" value="${U.esc(draft.nombre)}" placeholder="${U.esc(autoNombre(draft.ciudad, draft.dueno) || 'Ciudad - Dueño')}"></label>
           <label>Ciudad <small>(sus precios)</small><input type="text" name="ciudad" list="dl-ciudades" value="${U.esc(draft.ciudad || '')}" placeholder="p. ej. Martlock">
             <datalist id="dl-ciudades">${CIUDADES.map((c) => `<option value="${c}">`).join('')}</datalist></label>
+          <label>Dueño<input type="text" name="dueno" list="dl-duenos" value="${U.esc(draft.dueno || '')}" placeholder="p. ej. tu personaje">
+            <datalist id="dl-duenos">${duenosConocidos().map((n) => `<option value="${U.esc(n)}">`).join('')}</datalist></label>
           <label>Nivel de la isla<select name="nivel">${[1, 2, 3, 4, 5, 6].map((x) => `<option value="${x}" ${draft.nivel === x ? 'selected' : ''}>Nivel ${x}</option>`).join('')}</select></label>
           <label>Número de parcelas <small>(16 al nivel ${MAX_NIVEL})</small>${U.numInput('nparcelas', draft.parcelas.length)}</label>
         </div>
@@ -243,6 +291,11 @@
       </form>`;
 
     const form = U.$('#f-isla', el);
+    const syncNombre = () => {
+      U.$('[name=nombre]', form).placeholder = autoNombre(U.$('[name=ciudad]', form).value, U.$('[name=dueno]', form).value) || 'Ciudad - Dueño';
+    };
+    U.$('[name=ciudad]', form).addEventListener('input', syncNombre);
+    U.$('[name=dueno]', form).addEventListener('input', syncNombre);
     const grid = U.$('#pgrid', form);
     const ped = U.$('#ped', form);
 
@@ -319,9 +372,12 @@
     });
 
     U.onSave(form, () => {
-      draft.nombre = U.$('[name=nombre]', form).value.trim() || 'Isla ' + (db().islas.length + (isNew ? 1 : 0));
       draft.nivel = Number(U.$('[name=nivel]', form).value);
       draft.ciudad = U.$('[name=ciudad]', form).value.trim();
+      draft.dueno = U.$('[name=dueno]', form).value.trim();
+      // Si el nombre queda vacío se muestra «Ciudad - Dueño» (y se actualiza al cambiarlos)
+      draft.nombre = U.$('[name=nombre]', form).value.trim();
+      if (!draft.nombre && !autoNombre(draft.ciudad, draft.dueno)) draft.nombre = 'Isla ' + (db().islas.length + (isNew ? 1 : 0));
       if (isNew) db().islas.push(draft);
       else Object.assign(isla, draft);
       Store.save();

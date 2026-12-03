@@ -388,6 +388,23 @@ output.ing { color: var(--pos); }
 .isla-card .isla-name a { color: var(--text); text-decoration: none; }
 .isla-card .isla-name a:hover { color: var(--accent2); }
 .isla-card .isla-city { margin: -4px 0 8px; }
+/* Color característico de la ciudad en la tarjeta de la isla */
+.isla-card.city {
+  border-color: color-mix(in srgb, var(--city) 55%, var(--line));
+  background:
+    linear-gradient(150deg, color-mix(in srgb, var(--city) 30%, transparent) 0%, color-mix(in srgb, var(--city) 10%, transparent) 55%, transparent 100%),
+    var(--card);
+  box-shadow: inset 3px 0 0 var(--city);
+}
+.isla-card.city:hover { border-color: var(--city); }
+.isla-card.city .isla-city { color: color-mix(in srgb, var(--city) 60%, var(--text)); }
+.city-bridgewatch { --city: #e8892f; }
+.city-fortsterling { --city: #e9edf2; }
+.city-lymhurst { --city: #5fb548; }
+.city-martlock { --city: #4f8fe0; }
+.city-thetford { --city: #9b5fd6; }
+.city-caerleon { --city: #d8433b; }
+.city-brecilien { --city: #3fbfb0; }
 .isla-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .card-head select.sel-isla { width: auto; min-width: 200px; margin: 0 auto 8px 0; }
 .extras { border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 4px; }

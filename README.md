@@ -38,11 +38,12 @@ En los formularios, la tecla Enter no guarda: solo se guarda con el botón **Gua
 - Opción para desglosar los refinados de tiers inferiores hasta el recurso en bruto, estimar la tasa de la estación y crear una factura de compra con la lista.
 
 ### Islas
-- Añade tus islas con nombre, nivel (1–6) y número de parcelas (16 al nivel 6; para niveles más bajos pon las que tengas).
+- Añade tus islas con nombre, ciudad, **dueño**, nivel (1–6) y número de parcelas (16 al nivel 6; para niveles más bajos pon las que tengas). Si dejas el nombre vacío se llama automáticamente **«Ciudad - Dueño»**; si escribes uno, se queda el tuyo.
+- En la vista general cada isla se tiñe con el **color de su ciudad**: Bridgewatch naranja, Fort Sterling blanco, Lymhurst verde, Martlock azul, Thetford morado, Caerleon rojo y Brecilien turquesa.
 - Cuadrícula de parcelas: selecciona una o varias y define el tipo (granja, huerto de hierbas, pasto, criadero, edificio o vacía), qué hay plantado o criando, la cantidad (9 por defecto)y si usas foco. Sirve para rellenar el registro diario; la web no controla tiempos de cosecha.
 - En los animales puedes añadir **otros productos** (leche, huevos, carne…) con cantidad y precio de venta; suman al ingreso del día. En granjas y huertos puedes marcar que la cosecha es **para alimentar a tus animales**: no se vende y no cuenta como ingreso (las semillas perdidas sí cuentan como gasto).
 - **Registro diario por isla** (cada isla puede tener su ciudad): se rellena con las parcelas configuradas en esa isla (quitas las que no hayas cosechado), agrupadas por semilla o cría, con las semillas/crías recuperadas según la media del juego (con o sin foco). Ajustas lo que te dio el juego, el precio de la semilla/cría, lo cosechado y su precio de venta, y otros gastos. Calcula las semillas y crías perdidas, lo que cuesta reponerlas, los ingresos y el **beneficio neto del día**. Recuerda los últimos precios de cada isla, porque dependen del mercado de su ciudad. Apartado **Comida comprada para los animales** (cultivos o hierbas comprados además de los cosechados, o toda la comida si no cultivas): producto, cantidad y precio por unidad, que cuenta como gasto diario.
-- Resumen por 7 días, 30 días o desde siempre, con un gráfico de ingresos y gastos por día.
+- Resumen por últimas 24 h, 7 días, 30 días o desde siempre, con un gráfico de ingresos y gastos por hora (24 h) o por día.
 - El resumen y el registro se pueden filtrar por isla. Los registros antiguos sin isla aparecen como «Sin isla asignada» y se les puede asignar una isla al editarlos.
 
 ## Datos del juego
@@ -58,4 +59,5 @@ python3 tools/build_data.py
 ## Logo e iconos
 - `img/brand/logo.svg`: escudo de la barra superior y favicon de la pestaña (la pestaña siempre muestra «Albion Tools»).
 - `img/brand/app-icon.svg` y sus PNG (`icon-192`, `icon-512`, `apple-touch-icon`): icono de aplicación, usado por `manifest.webmanifest` al instalar la web o añadirla a la pantalla de inicio.
-- `img/brand/albion-tools.ico`: icono para un acceso directo de escritorio en Windows (*Propiedades → Cambiar icono…*).
+- `img/brand/albion-tools.ico`: icono para el acceso directo de escritorio en Windows.
+- **`Crear acceso directo.bat`**: doble clic y crea en el escritorio el acceso directo **«TTP Albion Tools»** con el logo, que abre `index.html` con tu navegador predeterminado.
