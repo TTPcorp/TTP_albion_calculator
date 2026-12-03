@@ -44,6 +44,7 @@
           const obj = JSON.parse(rd.result);
           if (!confirm('Esto sustituirá todos los datos actuales por los del archivo. ¿Continuar?')) return;
           Store.replace(obj);
+          paintUser();
           U.toast('Copia importada', 'ok');
           route();
         } catch (err) {
@@ -57,6 +58,8 @@
       if (!confirm('Esta acción no se puede deshacer. ¿Borrar definitivamente?')) return;
       Store.reset();
       route();
+      paintUser();
+      Bienvenida.ask();
     });
   }
 
@@ -93,6 +96,59 @@
     if (row && e.key === 'Enter' && e.target === row) location.hash = row.dataset.go;
   });
 
+  /* ---------- Bienvenida: pide el nombre del usuario ---------- */
+  const Bienvenida = {
+    ask(onDone) {
+      if (document.querySelector('.modal-back')) return;
+      const actual = (Store.data.ajustes.usuario || '').trim();
+      const back = document.createElement('div');
+      back.className = 'modal-back';
+      back.innerHTML = `
+        <form class="modal" role="dialog" aria-modal="true" aria-labelledby="m-tit" autocomplete="off">
+          <img class="modal-logo" src="img/brand/logo.svg" alt="">
+          <p class="modal-kicker">TTP</p>
+          <h2 id="m-tit">${actual ? 'Tu nombre' : 'Te damos la bienvenida a <b>Albion Tools</b>'}</h2>
+          <p>${actual ? 'Cambia el nombre con el que te mostramos en la web.'
+            : 'Tus facturas, actividades e islas en un solo sitio. ¿Cómo te llamas?'}</p>
+          <label>Tu nombre<input type="text" name="usuario" maxlength="40" value="${U.esc(actual)}" placeholder="p. ej. el nombre de tu personaje" required></label>
+          <div class="actions">${actual ? '<button type="button" class="btn" data-x>Cancelar</button>' : ''}
+            <button type="submit" class="btn primary">${actual ? 'Guardar' : 'Empezar'}</button></div>
+        </form>`;
+      document.body.appendChild(back);
+      const form = back.querySelector('form');
+      const input = form.querySelector('input');
+      setTimeout(() => input.focus(), 30);
+      const close = () => back.remove();
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = input.value.trim();
+        if (!name) { input.focus(); return; }
+        Store.data.ajustes.usuario = name;
+        Store.save();
+        close();
+        paintUser();
+        U.toast(actual ? 'Nombre guardado' : `¡Hola, ${name}!`, 'ok');
+        if (onDone) onDone(); else route();
+      });
+      const x = form.querySelector('[data-x]');
+      if (x) {
+        x.addEventListener('click', close);
+        back.addEventListener('click', (e) => { if (e.target === back) close(); });
+        back.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+      }
+    },
+  };
+  window.Bienvenida = Bienvenida;
+
+  const gu = document.getElementById('g-user');
+  function paintUser() {
+    const n = (Store.data.ajustes.usuario || '').trim();
+    gu.hidden = !n;
+    gu.innerHTML = n ? `Hola, <b>${U.esc(n)}</b>` : '';
+  }
+  gu.addEventListener('click', () => Bienvenida.ask());
+  paintUser();
+
   const gp = document.getElementById('g-premium');
   gp.checked = !!Store.data.ajustes.premium;
   gp.addEventListener('change', () => {
@@ -105,5 +161,6 @@
     document.getElementById('main').innerHTML = '<p class="neg">No se han encontrado los datos del juego (data/items-data.js).</p>';
   } else {
     route();
+    if (!(Store.data.ajustes.usuario || '').trim()) Bienvenida.ask();
   }
 })();

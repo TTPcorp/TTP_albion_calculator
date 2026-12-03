@@ -413,5 +413,51 @@ output.ing { color: var(--pos); }
 .extra .row output.out { flex: 1; }
 .extra .row { margin-top: 4px; }
 .extra .row output.out { margin-top: 0; }
-.prem-toggle { display: flex; flex-direction: row; align-items: center; gap: 6px; margin: 0 0 0 auto; color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.prem-toggle { display: flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .prem-toggle input { width: auto; height: auto; margin: 0; }
+
+/* ---------- Tarjeta de isla clicable ---------- */
+.isla-card[data-go] { cursor: pointer; }
+.isla-card[data-go]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.isla-card .isla-name { transition: color .15s; }
+.isla-card[data-go]:hover .isla-name { color: var(--accent2); }
+label.chk.isla-propia { align-self: end; margin-bottom: 16px; }
+
+/* ---------- Usuario en la barra superior ---------- */
+.user-chip {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  background: none; border: 1px solid transparent; border-radius: 8px; padding: 5px 10px;
+  color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.user-chip b { color: var(--gold); font-weight: 700; }
+.user-chip:hover { border-color: var(--line); color: var(--text); }
+.user-chip[hidden] + .prem-toggle { margin-left: auto; }
+
+/* ---------- Modal de bienvenida ---------- */
+.modal-back {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px;
+  background: #000000b3; backdrop-filter: blur(3px);
+  animation: modal-fade .2s ease-out;
+}
+.modal {
+  width: min(420px, 100%); text-align: center;
+  background: linear-gradient(180deg, #1a1d23, var(--card) 45%);
+  border: 1px solid #d6ac4f55; border-radius: 14px; padding: 28px 26px 22px;
+  box-shadow: 0 20px 60px #000a, 0 0 0 1px #00000080, inset 0 1px 0 #ffffff0d;
+  animation: modal-in .25s ease-out;
+}
+.modal-logo { width: 84px; height: 84px; display: block; margin: 0 auto 10px; filter: drop-shadow(0 4px 18px #d6ac4f55); }
+.modal-kicker { font: 700 11px/1 Georgia, "Times New Roman", serif; letter-spacing: .42em; color: var(--gold); margin: 0 0 8px; }
+.modal h2 { margin: 0 0 8px; font: 700 22px/1.2 Georgia, "Times New Roman", serif; color: var(--text); }
+.modal h2 b {
+  background: linear-gradient(#f3dc95, #d6ac4f 55%, #a87b30);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.modal p { color: var(--muted); margin: 0 0 18px; }
+.modal label { text-align: left; }
+.modal input { font-size: 15px; padding: 10px 12px; }
+.modal .actions { justify-content: center; margin-top: 14px; }
+.modal .btn.primary { min-width: 140px; justify-content: center; }
+@keyframes modal-fade { from { opacity: 0; } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .modal-back, .modal { animation: none; } }

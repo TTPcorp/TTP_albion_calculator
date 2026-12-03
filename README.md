@@ -6,6 +6,8 @@ Es una web local: **abre `index.html` en el navegador**, sin instalar nada. Los 
 
 ## Apartados
 
+La primera vez que abres la web, una ventana de bienvenida te pide tu nombre. Puedes cambiarlo cuando quieras haciendo clic en «Hola, …» en la barra superior.
+
 ### Impuesto de venta (premium)
 - Casilla **Premium** en la barra superior: las ventas nuevas (facturas de venta y registros diarios de islas) restan un **4 %** con premium o un **8 %** sin premium. Si vendes con orden de venta puedes marcar la tasa de publicación (**+2,5 %**).
 - Cada venta guarda su propio impuesto, editable. Los registros anteriores a este cambio quedan como «Ya descontado (0 %)», así sus resultados no cambian.
@@ -38,7 +40,7 @@ En los formularios, la tecla Enter no guarda: solo se guarda con el botón **Gua
 - Opción para desglosar los refinados de tiers inferiores hasta el recurso en bruto, estimar la tasa de la estación y crear una factura de compra con la lista.
 
 ### Islas
-- Añade tus islas con nombre, ciudad, **dueño**, nivel (1–6) y número de parcelas (16 al nivel 6; para niveles más bajos pon las que tengas). Si dejas el nombre vacío se llama automáticamente **«Ciudad - Dueño»**; si escribes uno, se queda el tuyo.
+- Añade tus islas con nombre, ciudad, **dueño**, nivel (1–6) y número de parcelas (16 al nivel 6; para niveles más bajos pon las que tengas). Si dejas el nombre vacío se llama automáticamente **«Ciudad - Dueño»**; si escribes uno, se queda el tuyo. Marca **«Es mi isla»** y el dueño serás tú: «Tu nombre (tú)». Haz clic en cualquier punto de la tarjeta de una isla para editarla.
 - En la vista general cada isla se tiñe con el **color de su ciudad**: Bridgewatch naranja, Fort Sterling blanco, Lymhurst verde, Martlock azul, Thetford morado, Caerleon rojo y Brecilien turquesa.
 - Cuadrícula de parcelas: selecciona una o varias y define el tipo (granja, huerto de hierbas, pasto, criadero, edificio o vacía), qué hay plantado o criando, la cantidad (9 por defecto)y si usas foco. Sirve para rellenar el registro diario; la web no controla tiempos de cosecha.
 - En los animales puedes añadir **otros productos** (leche, huevos, carne…) con cantidad y precio de venta; suman al ingreso del día. En granjas y huertos puedes marcar que la cosecha es **para alimentar a tus animales**: no se vende y no cuenta como ingreso (las semillas perdidas sí cuentan como gasto).
