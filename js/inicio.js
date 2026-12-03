@@ -280,7 +280,7 @@
       <div class="home-tiles">
         <a class="card home-tile tile-fort" href="#/fortuna">
           <span>${ico('plata')}Fortuna total</span>
-          ${fort ? `<b class="gold">${U.fmt(fort.total)}</b><small class="muted">Líquida ${U.fmt(fort.v.liquida)} · invertida ${U.fmt(fort.v.invertida + fort.v.recursos + fort.v.ordenes)}</small>`
+          ${fort ? `<b class="gold">${U.fmt(fort.total)}</b><small class="muted">Líquida ${U.fmt(fort.v.liquida)} · invertida ${U.fmt(fort.v.invertida + fort.v.recursos)}</small>`
             : '<b class="muted">Pendiente</b><small class="muted">Añade tus datos en Fortuna →</small>'}
         </a>
         <div class="card home-tile tile-racha">

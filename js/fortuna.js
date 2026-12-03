@@ -5,8 +5,8 @@
   const R = () => window.Resumen;
   const GRUPOS = [
     { n: 'Líquida', color: '#d6ac4f', keys: ['liquida'] },
-    { n: 'Invertida', color: '#6ea8e0', keys: ['invertida', 'recursos', 'ordenes'] },
-    { n: 'En bienes', color: '#b58be0', keys: ['objetos', 'monturas', 'oro', 'casas', 'otros'] },
+    { n: 'Invertida', color: '#6ea8e0', keys: ['invertida', 'recursos'] },
+    { n: 'En bienes', color: '#b58be0', keys: ['objetos', 'monturas', 'oro', 'otros'] },
   ];
 
   function render(el) {
@@ -98,7 +98,7 @@
       <section class="card fort-empty">
         <img src="img/brand/logo.svg" alt="" width="72" height="72">
         <h2>Pendiente de añadir datos</h2>
-        <p>Para calcular tu fortuna necesitamos saber de dónde partes: tu plata líquida y lo que tienes en objetos, monturas, oro, órdenes de mercado o propiedades.
+        <p>Para calcular tu fortuna necesitamos saber de dónde partes: tu plata líquida y lo que tienes en objetos, monturas u oro.
           A partir de ahí se actualiza sola: cuando creas una factura de compra, esa plata pasa de líquida a invertida; al venderla, vuelve a líquida con el beneficio; y las actividades y cosechas suman o restan.</p>
         <button class="btn primary" id="add">Añadir datos manualmente</button>
       </section>`;
@@ -119,10 +119,8 @@
           ${campo('liquida', 'Plata líquida', '(lo que tienes ahora)', f ? Math.round(f.v.liquida) : '')}
           ${campo('objetos', 'Equipo y objetos', '', m.objetos)}
           ${campo('monturas', 'Monturas', '', m.monturas)}
-          ${campo('ordenes', 'Órdenes de mercado', '', m.ordenes)}
           ${campo('oroCantidad', 'Oro', '(cantidad)', m.oroCantidad)}
           ${campo('oroPrecio', 'Precio del oro', '(plata por 1 oro)', m.oroPrecio)}
-          ${campo('casas', 'Islas, casas y edificios', '', m.casas)}
           ${campo('otros', 'Otros', '', m.otros)}
         </div>
         <p class="hint">Se calculan solas y no hace falta ponerlas: plata invertida en facturas sin vender${f ? ` (${U.fmt(f.v.invertida)})` : ''} y recursos del inventario${f ? ` (${U.fmt(f.v.recursos)})` : ''}.</p>
@@ -134,7 +132,7 @@
         const g = (n) => U.parseNum(form.querySelector(`[name=${n}]`).value) || 0;
         Store.data.fortuna = {
           liquida: g('liquida'), desde: Date.now(),
-          manual: { objetos: g('objetos'), monturas: g('monturas'), ordenes: g('ordenes'), oroCantidad: g('oroCantidad'), oroPrecio: g('oroPrecio'), casas: g('casas'), otros: g('otros') },
+          manual: { objetos: g('objetos'), monturas: g('monturas'), oroCantidad: g('oroCantidad'), oroPrecio: g('oroPrecio'), otros: g('otros') },
         };
         Store.save();
         R().registrarFortuna();

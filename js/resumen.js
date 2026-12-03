@@ -76,8 +76,6 @@
     { k: 'objetos', n: 'Equipo y objetos', color: '#b58be0', desc: 'Armas, armaduras, bolsas, capas, consumibles…' },
     { k: 'monturas', n: 'Monturas', color: '#e0894f', desc: 'Caballos, bueyes, monturas raras…' },
     { k: 'oro', n: 'Oro', color: '#f3dc95', desc: 'Oro que tienes, valorado al precio de la plata por oro.' },
-    { k: 'ordenes', n: 'Órdenes de mercado', color: '#8fb3d1', desc: 'Plata bloqueada en órdenes de compra y objetos en órdenes de venta.' },
-    { k: 'casas', n: 'Islas, casas y edificios', color: '#6fcf7c', desc: 'Valor estimado de islas, casas, laboratorios, granjas y muebles.' },
     { k: 'otros', n: 'Otros', color: '#939aa5', desc: 'Cualquier otra cosa: artefactos, abalorios, cofres del gremio…' },
   ];
 
@@ -121,8 +119,6 @@
       objetos: Number(m.objetos) || 0,
       monturas: Number(m.monturas) || 0,
       oro: (Number(m.oroCantidad) || 0) * (Number(m.oroPrecio) || 0),
-      ordenes: Number(m.ordenes) || 0,
-      casas: Number(m.casas) || 0,
       otros: Number(m.otros) || 0,
     };
     const total = U.sum(ACTIVOS, (a) => v[a.k]);

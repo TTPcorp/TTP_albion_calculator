@@ -14,7 +14,7 @@ Es una web local: **abre `index.html` en el navegador**, sin instalar nada. Los 
 - **Racha** de días seguidos con beneficio (actual y mejor), **lo más rentable** (actividades, islas y productos de facturas) y **compañeros con los que más ganas**.
 
 ### Fortuna
-- La primera vez aparece «Pendiente de añadir datos»: pones tu plata líquida y el valor de equipo, monturas, oro (cantidad × precio), órdenes de mercado, islas/casas y otros. Se puede editar en cualquier momento con **Editar datos**.
+- La primera vez aparece «Pendiente de añadir datos»: pones tu plata líquida y el valor de equipo, monturas, oro (cantidad × precio) y otros. Se puede editar en cualquier momento con **Editar datos**.
 - Desde entonces se actualiza sola: una factura de compra pasa su plata de **líquida** a **invertida**; al venderla vuelve a líquida con el beneficio (tras impuestos); las actividades y las cosechas suman o restan. Los **recursos del inventario** se valoran solos.
 - Gráficos del reparto por tipo de activo y de líquida / invertida / en bienes, evolución diaria de la fortuna y lista de movimientos automáticos.
 
