@@ -41,6 +41,7 @@ La primera vez que abres la web, una ventana de bienvenida te pide tu nombre. Pu
 - Casilla de **zona negra** en todas las actividades; en zona negra se apuntan también el **poderío** y los **puntos de valor**.
 - En todas las actividades: **muerte** con la plata perdida, y fecha y hora que se rellenan solas al crearla.
 - **Estadísticas** con gráfico de plata ganada/perdida y de progreso de fama y credi-fama, filtrables por 24 h, 7 días, 30 días o desde siempre.
+- En las actividades en grupo puedes elegir si el botín se **divide entre los participantes** (por defecto) o no; sin dividir, todo el botín cuenta como tuyo.
 - Lista de **jugadores** reutilizable, con filtros por tipo y jugador.
 
 En los formularios, la tecla Enter no guarda: solo se guarda con el botón **Guardar**.

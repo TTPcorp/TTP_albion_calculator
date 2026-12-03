@@ -39,21 +39,25 @@
   function player(id) { return db().jugadores.find((p) => p.id === id); }
   function playerName(id) { const p = player(id); return p ? p.nombre : '(desconocido)'; }
 
-  /** Reparto: siempre cuento yo + los compañeros elegidos */
+  /** Reparto: siempre cuento yo + los compañeros elegidos. Con «noDividir» el botín es todo para mí */
   function calc(a) {
     const t = TBY[a.tipo] || {};
     const n = 1 + (a.participantes || []).length;
+    const divide = !a.noDividir;
+    const d = divide ? n : 1;
     const perdida = a.muerte ? Number(a.plataPerdida) || 0 : 0;
     let r;
     if (t.kind === 'mazmorra') {
       const botin = Number(a.plataBotin) || 0;
       const suelo = Number(a.plataSuelo) || 0;
-      const porPersona = botin / n;
+      const porPersona = botin / d;
       r = { n, total: botin + suelo, porPersona, mia: porPersona + suelo, fama: Number(a.fama) || 0, crefi: Number(a.crefiFama) || 0 };
     } else {
       const botin = Number(a.botin) || 0;
-      r = { n, total: botin, porPersona: botin / n, mia: botin / n, fama: 0, crefi: 0 };
+      r = { n, total: botin, porPersona: botin / d, mia: botin / d, fama: 0, crefi: 0 };
     }
+    r.divide = divide;
+    r.parteOtros = divide ? r.porPersona : 0;
     r.perdida = perdida;
     r.muerte = !!a.muerte;
     r.negra = isNegra(a);
@@ -242,7 +246,7 @@
           <td>${U.esc(describe(a))}</td>
           <td class="who">${(a.participantes || []).map((p) => `<span class="chip">${U.esc(playerName(p))}</span>`).join('') || '<span class="muted">Solo</span>'}</td>
           <td class="r">${U.fmt(cs[i].total)}</td>
-          <td class="r">${U.fmt(cs[i].porPersona)}</td>
+          <td class="r">${cs[i].divide ? U.fmt(cs[i].porPersona) : '<span class="muted" title="El botín no se ha dividido">Sin dividir</span>'}</td>
           <td class="r"><b>${U.fmt(cs[i].mia)}</b></td>
           <td class="r">${cs[i].muerte ? `<span class="neg" title="Muerte">☠ ${U.fmt(cs[i].perdida)}</span>` : '—'}</td>
           <td class="r">${cs[i].fama ? U.fmt(cs[i].fama) : '—'}</td></tr>`).join('')}</tbody>
@@ -304,6 +308,7 @@
           <h2>Con quién</h2>
           <p class="hint" id="party-hint"></p>
           <div class="players" id="pl"></div>
+          <label class="chk k-dividir"><input type="checkbox" name="dividir" ${v.noDividir ? '' : 'checked'}> Dividir el botín entre los participantes <small>(si lo desmarcas, todo el botín cuenta como tuyo)</small></label>
           <div class="row add-player"><input type="text" id="np" placeholder="Nombre de un jugador nuevo"><button type="button" class="btn small" id="np-add">+ Añadir jugador</button></div>
         </div>
 
@@ -331,6 +336,7 @@
         muerte: !!fd.get('muerte'),
         participantes: Array.from(selected), notas: fd.get('notas') || '',
       };
+      if (!fd.get('dividir') && o.participantes.length) o.noDividir = true;
       const t = TBY[o.tipo];
       if (t.solo) o.participantes = [];
       if (!t.zona) o.zonaNegra = !!fd.get('zonaNegra');
@@ -358,6 +364,7 @@
       const o = read();
       U.$$('.k-negra', form).forEach((x) => (x.hidden = !isNegra(o)));
       U.$('.k-party', form).hidden = !!t.solo;
+      U.$('.k-dividir', form).hidden = !selected.size;
       U.$('#party-hint', form).textContent = t.companeros
         ? `Elige a tu compañero (${t.companeros}).`
         : 'Tú cuentas siempre en el reparto. Marca a los compañeros que han participado.';
@@ -368,12 +375,12 @@
            <div class="hl"><span>Mi balance neto</span><b>${U.fmtSigned(c.neto)}</b></div>` : '';
       U.$('#res', form).innerHTML = t.kind === 'mazmorra'
         ? `<div><span>Participantes</span><b>${c.n}</b></div>
-           <div><span>Botín ÷ ${c.n}</span><b>${U.fmt(c.porPersona)}</b></div>
+           <div><span>${c.divide ? 'Botín ÷ ' + c.n : 'Botín (sin dividir)'}</span><b>${U.fmt(c.porPersona)}</b></div>
            <div><span>+ Plata del suelo</span><b>${U.fmt(c.mia - c.porPersona)}</b></div>
            <div class="hl"><span>${ico('plata')}Mi plata total</span><b>${U.fmt(c.mia)}</b></div>${loss}${extra}`
         : `<div><span>Participantes</span><b>${c.n}</b></div>
            <div><span>Botín total</span><b>${U.fmt(c.total)}</b></div>
-           <div class="hl"><span>${ico('plata')}Parte por persona</span><b>${U.fmt(c.porPersona)}</b></div>${loss}${extra}`;
+           <div class="hl"><span>${ico('plata')}${c.divide ? 'Parte por persona' : 'Mi parte (sin dividir)'}</span><b>${U.fmt(c.porPersona)}</b></div>${loss}${extra}`;
     };
 
     form.addEventListener('input', refresh);
@@ -445,7 +452,7 @@
       const c = calc(a);
       for (const pid of a.participantes || []) {
         const s = (stats[pid] = stats[pid] || { n: 0, plata: 0, ultima: '' });
-        s.n++; s.plata += c.porPersona;
+        s.n++; s.plata += c.parteOtros;
         if ((a.fecha || '') > s.ultima) s.ultima = a.fecha;
       }
     }
