@@ -5,6 +5,8 @@
   const FARM = (window.ALBION_DATA && window.ALBION_DATA.farm) || {};
   const MAX_NIVEL = 6;
   const MAX_PARCELAS = 16;
+  /** Parcelas (cultivo + edificio) de una isla personal según su nivel; el usuario puede cambiarlo */
+  const PARCELAS_NIVEL = { 1: 1, 2: 3, 3: 6, 4: 9, 5: 12, 6: 16 };
 
   const TIPOS = {
     vacia: { n: 'Vacía', short: '—' },
@@ -282,7 +284,7 @@
             <datalist id="dl-duenos">${duenosConocidos().map((n) => `<option value="${U.esc(n)}">`).join('')}</datalist></label>
           <label class="chk isla-propia"><input type="checkbox" name="propia" ${draft.propia ? 'checked' : ''}> Es mi isla <small>(el dueño eres tú)</small></label>
           <label>Nivel de la isla<select name="nivel">${[1, 2, 3, 4, 5, 6].map((x) => `<option value="${x}" ${draft.nivel === x ? 'selected' : ''}>Nivel ${x}</option>`).join('')}</select></label>
-          <label>Número de parcelas <small>(16 al nivel ${MAX_NIVEL})</small>${U.numInput('nparcelas', draft.parcelas.length)}</label>
+          <label>Número de parcelas <small>(se pone solo según el nivel; puedes cambiarlo)</small>${U.numInput('nparcelas', draft.parcelas.length)}</label>
         </div>
 
         <h2>Parcelas</h2>
@@ -377,6 +379,13 @@
     ped.addEventListener('click', (e) => {
     });
 
+    U.$('[name=nivel]', form).addEventListener('change', (e) => {
+      const inp = U.$('[name=nparcelas]', form);
+      const n = PARCELAS_NIVEL[Number(e.target.value)];
+      if (!n || Number(inp.value) === n) return;
+      inp.value = n;
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+    });
     U.$('[name=nparcelas]', form).addEventListener('change', (e) => {
       const n = Math.max(1, Math.min(MAX_PARCELAS, Math.round(U.parseNum(e.target.value)) || 1));
       e.target.value = n;
