@@ -1,82 +1,265 @@
+<div align="center">
+
+<img src="img/brand/icon-512.png" alt="Logo de TTP Albion Manager" width="128">
+
 # TTP Albion Manager
 
-Herramienta personal para **Albion Online**: facturas de refinado y crafteo, registro de actividades PvE/PvP y calculadora de recursos.
+**Facturas, actividades, islas y fortuna de Albion Online en un solo sitio.**
 
-Es una web local: **abre `index.html` en el navegador**, sin instalar nada. Los datos se guardan en el navegador (localStorage); usa *Datos → Exportar copia* para hacer copias de seguridad o pasarlas a otro equipo.
+Lleva la cuenta de lo que ganas refinando, crafteando, haciendo mazmorras, PvP o con tus islas,<br>
+y mira de un vistazo tu beneficio, tus objetivos y tu fortuna.
 
-## Apartados
+![Web local](https://img.shields.io/badge/web-local-d6ac4f?style=flat-square)
+![Sin instalación](https://img.shields.io/badge/sin_instalaci%C3%B3n-%E2%9C%93-6fcf7c?style=flat-square)
+![Sin conexión](https://img.shields.io/badge/funciona_sin_conexi%C3%B3n-%E2%9C%93-6fcf7c?style=flat-square)
+![Idioma](https://img.shields.io/badge/idioma-espa%C3%B1ol-8fb3d1?style=flat-square)
+![Albion Online](https://img.shields.io/badge/Albion_Online-herramienta_de_jugador-b58be0?style=flat-square)
+
+[Empezar](#-empezar) · [Apartados](#-apartados) · [Cómo se calcula](#-cómo-se-calcula) · [Tus datos](#-tus-datos) · [Para desarrolladores](#-para-desarrolladores)
+
+<img src="docs/img/inicio.png" alt="Página de inicio con el resumen de beneficios, la fortuna, la racha y los objetivos" width="900">
+
+</div>
+
+---
+
+## 🚀 Empezar
+
+1. Descarga o clona el proyecto.
+2. Abre **`index.html`** en tu navegador. No hace falta instalar nada ni tener conexión.
+3. La primera vez te pedirá tu nombre. Puedes cambiarlo cuando quieras pulsando «Hola, …» arriba a la derecha.
+
+> [!TIP]
+> **Acceso directo en el escritorio (Windows):** haz doble clic en **`Crear acceso directo.bat`**. Crea «TTP Albion Manager» en el escritorio con el logo de la web y la abre con tu navegador predeterminado.
+
+> [!IMPORTANT]
+> Todo se guarda **en tu navegador**. Haz de vez en cuando una copia en **Datos → Exportar copia (.json)**, sobre todo antes de borrar el historial o cambiar de ordenador.
+
+---
+
+## 🧭 Apartados
+
+| | Apartado | Para qué sirve |
+|:-:|---|---|
+| 🏠 | [**Inicio**](#inicio) | Resumen de beneficios, objetivos, racha, rankings y compañeros |
+| 🧾 | [**Facturas**](#facturas) | Compras y ventas de refinado y crafteo, con su rendimiento e inventario |
+| ⚔️ | [**Actividades**](#actividades) | Mazmorras, PvP y farmeo: botín, reparto, muertes y fama |
+| 🏝️ | [**Islas**](#islas) | Tus islas, sus parcelas y el registro diario de cosechas |
+| 💰 | [**Fortuna**](#fortuna) | Tu patrimonio total, que se actualiza solo |
+| 🧮 | [**Calculadora**](#calculadora) | Recursos necesarios para refinar o craftear, con tasa de retorno |
+| 📅 | [**Datos**](#datos) | Calendario de beneficios, copias de seguridad y datos del juego |
 
 ### Inicio
-- Se abre al entrar en la web o al hacer clic en el logo. Resume el **beneficio total** y el de cada apartado (facturas cerradas, actividades e islas) por últimas 24 h, 7 días, 30 días o desde siempre.
-- Gráfico conjunto de ganancias y pérdidas, actividad reciente, el mejor resultado del periodo y accesos rápidos para registrar.
-- **Comparación con el periodo anterior** (por ejemplo, «▲ 18 % vs periodo anterior») en el total y en cada apartado.
-- **Objetivos**: semanales y mensuales (suman lo que ganas y restan lo que pierdes, y se reinician cada lunes o día 1) y **sin tiempo**, a los que solo se aporta (o se retira) a mano; pueden ser **conjuntos**, apuntando quién aporta cada cantidad.
-- **Racha** de días seguidos con beneficio (actual y mejor), **lo más rentable** (actividades, islas y productos de facturas) y **compañeros con los que más ganas**.
 
-### Fortuna
-- La primera vez aparece «Pendiente de añadir datos»: pones tu plata líquida y el valor de equipo, monturas, oro (cantidad × precio) y otros. Se puede editar en cualquier momento con **Editar datos**.
-- Desde entonces se actualiza sola: una factura de compra pasa su plata de **líquida** a **invertida**; al venderla vuelve a líquida con el beneficio (tras impuestos); las actividades y las cosechas suman o restan. Los **recursos del inventario** se valoran solos.
-- Gráficos del reparto por tipo de activo y de líquida / invertida / en bienes, evolución diaria de la fortuna y lista de movimientos automáticos.
+Se abre al entrar en la web o al pulsar el logo. Todo se puede ver por **últimas 24 h, 7 días, 30 días o desde siempre**.
 
-La primera vez que abres la web, una ventana de bienvenida te pide tu nombre. Puedes cambiarlo cuando quieras haciendo clic en «Hola, …» en la barra superior.
-
-### Impuesto de venta (premium)
-- Casilla **Premium** en la barra superior: las ventas nuevas (facturas de venta y registros diarios de islas) restan un **4 %** con premium o un **8 %** sin premium. Si vendes con orden de venta puedes marcar la tasa de publicación (**+2,5 %**).
-- Cada venta guarda su propio impuesto, editable. Los registros anteriores a este cambio quedan como «Ya descontado (0 %)», así sus resultados no cambian.
+- **Beneficio total** y el de cada apartado (facturas cerradas, actividades e islas), con una **comparación con el periodo anterior** (por ejemplo, «▲ 18 % vs periodo anterior»).
+- **Objetivos:**
+  - **Semanales y mensuales:** suman lo que ganas y restan lo que pierdes. Se reinician cada lunes o cada día 1.
+  - **Sin tiempo:** solo avanzan con lo que aportas (o retiras) a mano. Pueden ser **conjuntos**: se apunta quién pone cada cantidad.
+- **Racha** de días seguidos con beneficio (la actual y la mejor).
+- **Lo más rentable:** las actividades, islas y productos de facturas que más te dan.
+- **Compañeros con los que más ganas**, incluido «Con gremio».
+- Gráfico conjunto de ganancias y pérdidas, actividad reciente, mejor resultado del periodo y accesos rápidos para registrar.
 
 ### Facturas
-- **Factura de compra**: varios recursos, tiers y encantamientos por factura, con cantidad y precio unitario. Permite añadir:
-  - recursos de tu **inventario** (se valoran al precio con el que se registraron);
-  - **costes de crafteo** (opcionales): se pueden añadir más tarde desde la propia factura, que se puede editar en cualquier momento.
-- **Factura de venta** (derivada de la compra): productos vendidos y **recursos sobrantes**, que pasan a tu **inventario** para usarlos en compras futuras.
-- **Inventario**: además de los sobrantes, puedes añadir recursos a mano (por ejemplo, lo que farmeas).
-- En el listado se ven la compra y la venta una al lado de la otra; al abrirlas se muestra el **rendimiento total**:
-  `beneficio = ventas + valor de sobrantes generados − (compras + sobrantes usados + costes de crafteo)`.
-- Los precios son netos (no se calculan tasas de mercado). Los campos numéricos aceptan `1.250`, `2,5k`, `1,2m`…
+
+- **Factura de compra:** varios recursos, tiers y encantamientos, con cantidad y precio unitario. Puedes añadir:
+  - recursos de tu **inventario**, valorados al precio con el que se registraron;
+  - **costes de crafteo** opcionales, también más tarde: la factura se puede editar siempre.
+- **Factura de venta** (sale de la compra): productos vendidos y **sobrantes**, que pasan a tu **inventario** para próximas compras.
+- **Inventario:** además de los sobrantes, puedes añadir recursos a mano (por ejemplo, lo que farmeas).
+- En el listado ves la compra y la venta una al lado de la otra; al abrirlas, el **rendimiento total**.
 
 ### Actividades
-- PvE con fama: **Mazmorra grupal, estática y cofres azules y dorados de los Caminos** (nivel, fama, credi-fama, plata del suelo y plata de botín). El botín se divide entre los participantes y a tu parte se suma la plata del suelo.
-- **Farmeo**: botín total y parte por persona.
-- PvP: **Corruptas, Hellgates, Caminos, Facción, Bajadas, Roaming, ZvZ, Dragones (zona negra/naranja), Gank, Open world, Mists 1v1 (en solitario) y Mists 2v2 (con un compañero)**: botín y parte por persona.
-- Casilla de **zona negra** en todas las actividades; en zona negra se apuntan también el **poderío** y los **puntos de valor**.
-- En todas las actividades: **muerte** con la plata perdida, y fecha y hora que se rellenan solas al crearla.
-- **Estadísticas** con gráfico de plata ganada/perdida y de progreso de fama y credi-fama, filtrables por 24 h, 7 días, 30 días o desde siempre.
-- En las actividades en grupo puedes elegir si el botín se **divide entre los participantes** (por defecto) o no; sin dividir, todo el botín cuenta como tuyo.
-- Opción **Con un gremio**: no hace falta poner los nombres, solo cuántas personas del gremio iban; cuentan en el reparto junto a ti y a los jugadores marcados.
-- Lista de **jugadores** reutilizable, con filtros por tipo y jugador.
 
-En los formularios, la tecla Enter no guarda: solo se guarda con el botón **Guardar**.
+<img src="docs/img/actividades.png" alt="Apartado de actividades con estadísticas, gráficos y el listado" width="900">
 
-### Calculadora
-- Elige uno o varios objetos (recursos refinados, armas, armaduras, comida, pociones…), tier, encantamiento y cantidad.
-- Muestra los recursos en bruto (refinado) o refinados (crafteo) necesarios, **ordenados por tier**, con y sin **tasa de retorno (RRR)**.
-- RRR calculada como `1 − 1 / (1 + bonus de producción)`: base 18 %, bonus de ciudad (refinado 40 %, crafteo 15 %), foco 59 % y bonus extra, todos editables (o RRR manual).
-- Opción para desglosar los refinados de tiers inferiores hasta el recurso en bruto, estimar la tasa de la estación y crear una factura de compra con la lista.
+| Tipo | Actividades | Qué se apunta |
+|---|---|---|
+| **PvE con fama** | Mazmorra grupal, estática, cofres azules y dorados de los Caminos | Nivel, fama, credi-fama, plata del suelo (solo tuya) y plata de botín (se reparte) |
+| **Farmeo** | Farmeo | Botín total y parte por persona |
+| **PvP** | Corruptas, Hellgates, Caminos, Facción, Bajadas, Roaming, ZvZ, Dragones (zona negra/naranja), Gank y Open world | Botín total y parte por persona |
+| **Mists** | Mists 1v1 (en solitario) y Mists 2v2 (con un compañero) | Botín total |
+
+- **Con quién:** marca jugadores de tu lista o elige **Con un gremio** e indica solo cuántas personas iban, sin nombres.
+- **Dividir o no el botín:** por defecto se reparte entre todos; si desmarcas la casilla, todo el botín cuenta como tuyo.
+- **Zona negra** con **poderío** y **puntos de valor**, y **muertes** con la plata perdida.
+- La fecha y la hora se rellenan solas.
+- **Estadísticas** de plata ganada y perdida y de progreso de fama y credi-fama, con filtros por tipo, jugador y periodo.
+- Lista de **jugadores** reutilizable, con lo que habéis hecho juntos.
 
 ### Islas
-- Añade tus islas con nombre, ciudad, **dueño**, nivel (1–6) y número de parcelas, que se pone solo al elegir el nivel (1, 3, 6, 9, 12 y 16) y se puede cambiar a mano. Si dejas el nombre vacío se llama automáticamente **«Ciudad - Dueño»**; si escribes uno, se queda el tuyo. Marca **«Es mi isla»** y el dueño serás tú: «Tu nombre (tú)». Haz clic en cualquier punto de la tarjeta de una isla para editarla.
-- En la vista general cada isla se tiñe con el **color de su ciudad**: Bridgewatch naranja, Fort Sterling blanco, Lymhurst verde, Martlock azul, Thetford morado, Caerleon rojo y Brecilien turquesa.
-- Cuadrícula de parcelas: selecciona una o varias y define el tipo (granja, huerto de hierbas, pasto, criadero, edificio o vacía), qué hay plantado o criando, la cantidad (9 por defecto)y si usas foco. Sirve para rellenar el registro diario; la web no controla tiempos de cosecha.
-- En los animales puedes añadir **otros productos** (leche, huevos, carne…) con cantidad y precio de venta; suman al ingreso del día. En granjas y huertos puedes marcar que la cosecha es **para alimentar a tus animales**: no se vende y no cuenta como ingreso (las semillas perdidas sí cuentan como gasto).
-- **Registro diario por isla** (cada isla puede tener su ciudad): se rellena con las parcelas configuradas en esa isla (quitas las que no hayas cosechado), agrupadas por semilla o cría, con las semillas/crías recuperadas según la media del juego (con o sin foco). Ajustas lo que te dio el juego, el precio de la semilla/cría, lo cosechado y su precio de venta, y otros gastos. Calcula las semillas y crías perdidas, lo que cuesta reponerlas, los ingresos y el **beneficio neto del día**. Recuerda los últimos precios de cada isla, porque dependen del mercado de su ciudad. Apartado **Comida comprada para los animales** (cultivos o hierbas comprados además de los cosechados, o toda la comida si no cultivas): producto, cantidad y precio por unidad, que cuenta como gasto diario.
-- Resumen por últimas 24 h, 7 días, 30 días o desde siempre, con un gráfico de ingresos y gastos por hora (24 h) o por día.
-- El resumen y el registro se pueden filtrar por isla. Los registros antiguos sin isla aparecen como «Sin isla asignada» y se les puede asignar una isla al editarlos.
+
+<img src="docs/img/islas.png" alt="Tarjetas de islas teñidas con el color de su ciudad" width="620">
+
+- **Cada isla:** ciudad, **dueño**, nivel y número de parcelas.
+  - **Parcelas:** se ponen solas al elegir el nivel (1, 3, 6, 9, 12 y 16) y se pueden cambiar a mano.
+  - **Es mi isla:** el dueño pasa a ser «Tu nombre (tú)».
+  - **Nombre:** si lo dejas vacío se llama **«Ciudad - Dueño»**; si escribes uno, se queda el tuyo.
+- Cada tarjeta se tiñe con el **color de su ciudad**. Haz clic en cualquier punto de la tarjeta para editar la isla.
+
+  | Bridgewatch | Fort Sterling | Lymhurst | Martlock | Thetford | Caerleon | Brecilien |
+  |:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+  | 🟠 naranja | ⚪ blanco | 🟢 verde | 🔵 azul | 🟣 morado | 🔴 rojo | 🩵 turquesa |
+
+- **Parcelas:** granja, huerto de hierbas, pasto, criadero, edificio o vacía, con lo que hay plantado o criando, la cantidad y si usas foco.
+- **Registro diario:**
+  - **Qué se rellena solo:** las parcelas de la isla, con las semillas y crías recuperadas según la media del juego (con o sin foco).
+  - **Qué ajustas tú:** lo que te dio el juego y los precios.
+  - **Qué calcula:** semillas y crías perdidas, coste de reponerlas, ingresos y **beneficio neto del día**.
+  - **Precios:** recuerda los últimos de cada isla, porque dependen del mercado de su ciudad.
+- **Extras:**
+  - **Otros productos** de los animales (leche, huevos, carne…).
+  - Cosecha **para alimentar a tus animales**: no se vende.
+  - **Comida comprada** para los animales.
+- Resumen y gráfico por últimas 24 h, 7 días, 30 días o desde siempre, filtrable por isla.
+
+### Fortuna
+
+<img src="docs/img/fortuna.png" alt="Fortuna con el reparto por tipo de activo" width="900">
+
+- La primera vez aparece **«Pendiente de añadir datos»**. Pones tu plata líquida y el valor de tu equipo, monturas, oro (cantidad × precio) y otros. Se puede cambiar en cualquier momento con **Editar datos**.
+- A partir de ahí **se actualiza sola** con todo lo que registras (ver [cómo se calcula](#la-fortuna-se-actualiza-sola)).
+- **Gráficos:** el reparto por tipo de activo y el de **líquida / invertida / en bienes**.
+- **Evolución diaria** y lista de movimientos automáticos.
+
+### Calculadora
+
+- Elige uno o varios objetos (recursos refinados, armas, armaduras, comida, pociones…), tier, encantamiento y cantidad.
+- Muestra los recursos necesarios **ordenados por tier**, con y sin **tasa de retorno (RRR)**.
+- **Bonus editables:** base 18 %, bonus de ciudad (refinado 40 %, crafteo 15 %), foco 59 % y bonus extra. También puedes poner el RRR a mano.
+- **Desglose:** puede desglosar los refinados de tiers inferiores hasta el recurso en bruto.
+- **Extras:** estima la tasa de la estación y crea una factura de compra con la lista.
 
 ### Datos
-- **Calendario** con el beneficio o la pérdida de cada día (facturas, actividades e islas); al hacer clic en un día se ve su detalle.
 
-## Datos del juego
-Las probabilidades de recuperar semillas y críasy el bonus de foco también salen del volcado del juego.
-Las recetas, los tiers, los encantamientos y los nombres en español salen del volcado del cliente del juego
-[ao-data/ao-bin-dumps](https://github.com/ao-data/ao-bin-dumps), que se actualiza con cada parche.
-Para regenerar `data/items-data.js` después de una actualización del juego:
+<img src="docs/img/calendario.png" alt="Calendario de beneficios y pérdidas de noviembre" width="900">
+
+- **Calendario de beneficios y pérdidas:**
+  - Cada día se pinta en verde o rojo; más intenso cuanto mayor es el resultado.
+  - Unos puntos de color indican de qué apartados hay registros ese día.
+  - Al pulsar un día ves su detalle.
+- **Exportar e importar** copias de seguridad (.json) y borrar todos los datos.
+
+### Premium e impuestos
+
+- Casilla **Premium** en la barra superior: las ventas nuevas restan un **4 %** con premium o un **8 %** sin premium.
+- Si vendes con orden de venta, puedes marcar la tasa de publicación (**+2,5 %**).
+- Cada venta guarda su propio impuesto, editable.
+- Los registros anteriores a este cambio quedan como «Ya descontado (0 %)», así que sus resultados no cambian.
+
+---
+
+## 📐 Cómo se calcula
+
+### Beneficio de una factura
+
+```text
+beneficio = ventas (tras impuestos) + valor de los sobrantes generados
+          − (compras + sobrantes usados + costes de crafteo)
+```
+
+### Reparto en actividades
+
+```text
+tu parte = botín ÷ (tú + jugadores marcados + personas del gremio)   [+ plata del suelo]
+         = botín entero                                              si no se divide
+balance  = tu parte − plata perdida al morir
+```
+
+### Tasa de retorno (RRR)
+
+```text
+RRR = 1 − 1 / (1 + bonus de producción)
+recursos con retorno = recursos de la receta × (1 − RRR)
+```
+
+El resultado con retorno supone que **vuelves a craftear con todo lo que te devuelven**, una y otra vez. Es una media, y con muy pocos objetos puede sobrar alguna tanda incompleta. Los artefactos y objetos especiales nunca se devuelven.
+
+### La fortuna se actualiza sola
+
+| Cuando… | Plata líquida | Invertida |
+|---|:-:|:-:|
+| Creas una factura de compra | ➖ lo pagado | ➕ lo pagado |
+| Registras su venta | ➕ ventas tras impuestos | ➖ lo invertido |
+| Registras una actividad | ➕ / ➖ tu balance | |
+| Registras un día de isla | ➕ / ➖ el neto del día | |
+
+Solo cuentan los registros creados después de poner o editar los datos. Si editas un registro ya creado, el cálculo se rehace solo. Los recursos del inventario se valoran solos.
+
+### Objetivos
+
+- **Semanal / mensual:** beneficio neto de todos los apartados desde el lunes o el día 1. Si pierdes, baja.
+- **Sin tiempo:** solo la suma de aportaciones menos las retiradas.
+
+---
+
+## 💾 Tus datos
+
+- Se guardan en el **almacenamiento local del navegador**; no se envían a ningún sitio.
+- Cada navegador y cada ordenador tiene sus propios datos. Para pasarlos, usa **Datos → Exportar copia** y luego **Importar copia** en el otro.
+- En modo privado, o si el navegador bloquea el almacenamiento, la web avisa: exporta antes de cerrar.
+
+**Trucos:**
+
+- Los campos numéricos aceptan `1.250`, `2,5k` o `1,2m`.
+- En los formularios, la tecla Enter no guarda: solo se guarda con el botón **Guardar**.
+
+---
+
+## 🛠️ Para desarrolladores
+
+Es una web estática en HTML, CSS y JavaScript, sin dependencias ni paso de compilación. Los gráficos son SVG hechos a mano.
+
+```text
+index.html               Página única y barra superior
+manifest.webmanifest     Nombre e iconos para instalar la web
+css/styles.css           Estilos (tema oscuro con dorado)
+js/
+  util.js                Utilidades, formato de números y almacenamiento
+  data.js                Acceso a los datos del juego
+  charts.js              Gráficos SVG (barras, líneas y anillo)
+  resumen.js             Movimientos comunes, totales por día y fortuna
+  inicio.js              Inicio
+  facturas.js            Facturas e inventario
+  actividades.js         Actividades y jugadores
+  islas.js               Islas y registro diario
+  fortuna.js             Fortuna
+  calculadora.js         Calculadora
+  calendario.js          Calendario de Datos
+  app.js                 Navegación, bienvenida y apartado Datos
+data/items-data.js       Datos del juego generados
+tools/build_data.py      Genera data/items-data.js
+img/brand/               Logo e iconos
+docs/img/                Capturas del README
+```
+
+### Actualizar los datos del juego
+
+Salen del volcado del cliente del juego, [ao-data/ao-bin-dumps](https://github.com/ao-data/ao-bin-dumps), que se actualiza con cada parche:
+
+- recetas, tiers y encantamientos;
+- nombres en español;
+- probabilidades de recuperar semillas y crías, y el bonus de foco.
+
+Después de un parche:
 
 ```bash
 python3 tools/build_data.py
 ```
 
-## Logo e iconos
-- `img/brand/logo.svg`: escudo de la barra superior y favicon de la pestaña (la pestaña siempre muestra «Albion Manager»).
-- `img/brand/app-icon.svg` y sus PNG (`icon-192`, `icon-512`, `apple-touch-icon`): icono de aplicación, usado por `manifest.webmanifest` al instalar la web o añadirla a la pantalla de inicio.
-- `img/brand/albion-manager.ico`: icono para el acceso directo de escritorio en Windows.
-- **`Crear acceso directo.bat`**: doble clic y crea en el escritorio el acceso directo **«TTP Albion Manager»** con el logo, que abre `index.html` con tu navegador predeterminado.
+### Logo e iconos
+
+| Archivo | Uso |
+|---|---|
+| `img/brand/logo.svg` | Escudo de la barra superior y favicon (la pestaña siempre muestra «Albion Manager») |
+| `img/brand/app-icon.svg` → `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | Icono de aplicación al instalar la web o añadirla a la pantalla de inicio |
+| `img/brand/albion-manager.ico` | Icono del acceso directo de escritorio en Windows |
+| `Crear acceso directo.bat` | Crea el acceso directo «TTP Albion Manager» en el escritorio |
+
+---
+
+<div align="center">
+<sub>Herramienta de jugadores para jugadores. Albion Online es una marca de Sandbox Interactive; este proyecto no está afiliado a ella.</sub>
+</div>
