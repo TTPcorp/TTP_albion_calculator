@@ -708,5 +708,5 @@
     refresh();
   }
 
-  window.Islas = { render: render };
+  window.Islas = { render: render, dayCalc: dayCalc, when: when, islaLabel: islaLabel };
 })();

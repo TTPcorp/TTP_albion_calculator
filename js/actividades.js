@@ -488,5 +488,5 @@
     }));
   }
 
-  window.Actividades = { render: render, calc: calc, TIPOS: TIPOS };
+  window.Actividades = { render: render, calc: calc, when: when, describe: (a) => (TBY[a.tipo] || {}).label || a.tipo, TIPOS: TIPOS };
 })();

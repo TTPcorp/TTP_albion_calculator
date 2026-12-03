@@ -650,6 +650,6 @@
     return rawToRefined[rawId] || null;
   }
 
-  const Facturas = { render: render, calc: calc, prefill: null, prefillTipo: null };
+  const Facturas = { render: render, calc: calc, opTitle: opTitle, prefill: null, prefillTipo: null };
   window.Facturas = Facturas;
 })();

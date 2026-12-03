@@ -6,6 +6,10 @@ Es una web local: **abre `index.html` en el navegador**, sin instalar nada. Los 
 
 ## Apartados
 
+### Inicio
+- Se abre al entrar en la web o al hacer clic en el logo. Resume el **beneficio total** y el de cada apartado (facturas cerradas, actividades e islas) por últimas 24 h, 7 días, 30 días o desde siempre.
+- Gráfico conjunto de ganancias y pérdidas, actividad reciente, el mejor resultado del periodo y accesos rápidos para registrar.
+
 La primera vez que abres la web, una ventana de bienvenida te pide tu nombre. Puedes cambiarlo cuando quieras haciendo clic en «Hola, …» en la barra superior.
 
 ### Impuesto de venta (premium)
