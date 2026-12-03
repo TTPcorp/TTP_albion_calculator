@@ -149,5 +149,29 @@
     },
   };
 
+  /**
+   * Gráfico circular (anillo). items: [{name, value, color}], centro: {label, value}
+   */
+  Charts.donut = function (box, items, centro) {
+    const size = 220, r = 80, sw = 30, c = 2 * Math.PI * r;
+    const vals = items.filter((x) => x.value > 0);
+    const tot = U.sum(vals, (x) => x.value);
+    let off = 0, arcs = '';
+    const gap = vals.length > 1 ? 2 : 0;
+    for (const it of vals) {
+      const len = (it.value / tot) * c;
+      arcs += `<circle class="donut-arc" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${it.color}" stroke-width="${sw}"
+        stroke-dasharray="${Math.max(0.5, len - gap)} ${c}" stroke-dashoffset="${-off}" transform="rotate(-90 ${size / 2} ${size / 2})">
+        <title>${U.esc(it.name)}: ${U.fmt(it.value)} (${U.pct(it.value / tot, 1)})</title></circle>`;
+      off += len;
+    }
+    box.innerHTML = `<svg viewBox="0 0 ${size} ${size}" class="donut" role="img" aria-label="Reparto">
+      <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--bg2)" stroke-width="${sw}"/>
+      ${arcs}
+      <text x="${size / 2}" y="${size / 2 - 6}" text-anchor="middle" class="donut-l">${U.esc(centro ? centro.label : '')}</text>
+      <text x="${size / 2}" y="${size / 2 + 18}" text-anchor="middle" class="donut-v">${U.esc(centro ? centro.value : '')}</text>
+    </svg>`;
+  };
+
   window.Charts = Charts;
 })();

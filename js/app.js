@@ -10,6 +10,10 @@
     el.innerHTML = `
       <div class="page-head"><h1>Datos y copia de seguridad</h1></div>
       <section class="card">
+        <h2>Calendario de beneficios y pérdidas</h2>
+        <div id="cal"></div>
+      </section>
+      <section class="card">
         <h2>Tus datos</h2>
         <p>Todo se guarda en este navegador. Exporta una copia de vez en cuando o para pasarla a otro ordenador.</p>
         <div class="stats">
@@ -32,6 +36,7 @@
         <p class="hint">Para actualizarlos tras un parche: <code>python3 tools/build_data.py</code></p>
       </section>`;
 
+    Calendario.mount(U.$('#cal', el));
     U.$('#exp', el).addEventListener('click', () => {
       U.download(`albion-facturas-${U.today()}.json`, JSON.stringify(Store.data, null, 2));
     });
@@ -71,6 +76,7 @@
     calculadora: (el) => Calculadora.render(el),
     islas: (el, parts) => Islas.render(el, parts),
     datos: (el) => renderDatos(el),
+    fortuna: (el) => Fortuna.render(el),
   };
 
   function route() {
@@ -162,6 +168,7 @@
     document.getElementById('main').innerHTML = '<p class="neg">No se han encontrado los datos del juego (data/items-data.js).</p>';
   } else {
     route();
+    try { Resumen.registrarFortuna(); } catch (err) { console.error(err); }
     if (!(Store.data.ajustes.usuario || '').trim()) Bienvenida.ask();
   }
 })();

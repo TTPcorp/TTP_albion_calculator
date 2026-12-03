@@ -9,6 +9,14 @@ Es una web local: **abre `index.html` en el navegador**, sin instalar nada. Los 
 ### Inicio
 - Se abre al entrar en la web o al hacer clic en el logo. Resume el **beneficio total** y el de cada apartado (facturas cerradas, actividades e islas) por últimas 24 h, 7 días, 30 días o desde siempre.
 - Gráfico conjunto de ganancias y pérdidas, actividad reciente, el mejor resultado del periodo y accesos rápidos para registrar.
+- **Comparación con el periodo anterior** (por ejemplo, «▲ 18 % vs periodo anterior») en el total y en cada apartado.
+- **Objetivos**: semanales y mensuales (suman lo que ganas y restan lo que pierdes, y se reinician cada lunes o día 1) y **sin tiempo**, a los que solo se aporta (o se retira) a mano; pueden ser **conjuntos**, apuntando quién aporta cada cantidad.
+- **Racha** de días seguidos con beneficio (actual y mejor), **lo más rentable** (actividades, islas y productos de facturas) y **compañeros con los que más ganas**.
+
+### Fortuna
+- La primera vez aparece «Pendiente de añadir datos»: pones tu plata líquida y el valor de equipo, monturas, oro (cantidad × precio), órdenes de mercado, islas/casas y otros. Se puede editar en cualquier momento con **Editar datos**.
+- Desde entonces se actualiza sola: una factura de compra pasa su plata de **líquida** a **invertida**; al venderla vuelve a líquida con el beneficio (tras impuestos); las actividades y las cosechas suman o restan. Los **recursos del inventario** se valoran solos.
+- Gráficos del reparto por tipo de activo y de líquida / invertida / en bienes, evolución diaria de la fortuna y lista de movimientos automáticos.
 
 La primera vez que abres la web, una ventana de bienvenida te pide tu nombre. Puedes cambiarlo cuando quieras haciendo clic en «Hola, …» en la barra superior.
 
@@ -51,6 +59,9 @@ En los formularios, la tecla Enter no guarda: solo se guarda con el botón **Gua
 - **Registro diario por isla** (cada isla puede tener su ciudad): se rellena con las parcelas configuradas en esa isla (quitas las que no hayas cosechado), agrupadas por semilla o cría, con las semillas/crías recuperadas según la media del juego (con o sin foco). Ajustas lo que te dio el juego, el precio de la semilla/cría, lo cosechado y su precio de venta, y otros gastos. Calcula las semillas y crías perdidas, lo que cuesta reponerlas, los ingresos y el **beneficio neto del día**. Recuerda los últimos precios de cada isla, porque dependen del mercado de su ciudad. Apartado **Comida comprada para los animales** (cultivos o hierbas comprados además de los cosechados, o toda la comida si no cultivas): producto, cantidad y precio por unidad, que cuenta como gasto diario.
 - Resumen por últimas 24 h, 7 días, 30 días o desde siempre, con un gráfico de ingresos y gastos por hora (24 h) o por día.
 - El resumen y el registro se pueden filtrar por isla. Los registros antiguos sin isla aparecen como «Sin isla asignada» y se les puede asignar una isla al editarlos.
+
+### Datos
+- **Calendario** con el beneficio o la pérdida de cada día (facturas, actividades e islas); al hacer clic en un día se ve su detalle.
 
 ## Datos del juego
 Las probabilidades de recuperar semillas y críasy el bonus de foco también salen del volcado del juego.

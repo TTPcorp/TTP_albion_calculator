@@ -613,6 +613,7 @@
         }
       }
       op.venta = Object.assign({
+        creado: (op.venta && op.venta.creado) || Date.now(),
         fecha: fd.get('fecha') || U.today(),
         lineas: readLines(U.$('#tb-lineas', form), 'precio'),
         sobrantes: sobrantes,
@@ -650,6 +651,6 @@
     return rawToRefined[rawId] || null;
   }
 
-  const Facturas = { render: render, calc: calc, opTitle: opTitle, prefill: null, prefillTipo: null };
+  const Facturas = { render: render, calc: calc, opTitle: opTitle, leftoverPool: leftoverPool, lineTotal: lineTotal, prefill: null, prefillTipo: null };
   window.Facturas = Facturas;
 })();
