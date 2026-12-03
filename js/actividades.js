@@ -16,6 +16,8 @@
     { id: 'caminos', label: 'Caminos', grupo: 'PvP', kind: 'pvp' },
     { id: 'faccion', label: 'Facción', grupo: 'PvP', kind: 'pvp' },
     { id: 'bajadas', label: 'Bajadas', grupo: 'PvP', kind: 'pvp' },
+    { id: 'roaming', label: 'Roaming', grupo: 'PvP', kind: 'pvp' },
+    { id: 'zvz', label: 'ZvZ', grupo: 'PvP', kind: 'pvp' },
     { id: 'dragones', label: 'Dragones', grupo: 'PvP', kind: 'pvp', zona: true },
     { id: 'gank', label: 'Gank', grupo: 'PvP', kind: 'pvp' },
     { id: 'openworld', label: 'Open world', grupo: 'PvP', kind: 'pvp' },
@@ -42,7 +44,8 @@
   /** Reparto: siempre cuento yo + los compañeros elegidos. Con «noDividir» el botín es todo para mí */
   function calc(a) {
     const t = TBY[a.tipo] || {};
-    const n = 1 + (a.participantes || []).length;
+    const gremio = t.solo || t.companeros ? 0 : Math.max(0, Math.round(Number(a.gremio) || 0));
+    const n = 1 + (a.participantes || []).length + gremio;
     const divide = !a.noDividir;
     const d = divide ? n : 1;
     const perdida = a.muerte ? Number(a.plataPerdida) || 0 : 0;
@@ -57,7 +60,7 @@
       r = { n, total: botin, porPersona: botin / d, mia: botin / d, fama: 0, crefi: 0 };
     }
     r.divide = divide;
-    r.parteOtros = divide ? r.porPersona : 0;
+    r.gremio = gremio;
     r.perdida = perdida;
     r.muerte = !!a.muerte;
     r.negra = isNegra(a);
@@ -244,7 +247,7 @@
           <td>${U.fmtDate(a.fecha)}${a.hora ? ` <span class="muted small">${a.hora}</span>` : ''}</td>
           <td><span class="tag tag-${(TBY[a.tipo] || {}).grupo === 'PvP' ? 'pvp' : 'pve'}">${U.esc((TBY[a.tipo] || {}).label || a.tipo)}</span></td>
           <td>${U.esc(describe(a))}</td>
-          <td class="who">${(a.participantes || []).map((p) => `<span class="chip">${U.esc(playerName(p))}</span>`).join('') || '<span class="muted">Solo</span>'}</td>
+          <td class="who">${cs[i].gremio ? `<span class="chip chip-gremio">Gremio · ${cs[i].gremio}</span>` : ''}${(a.participantes || []).map((p) => `<span class="chip">${U.esc(playerName(p))}</span>`).join('') || (cs[i].gremio ? '' : '<span class="muted">Solo</span>')}</td>
           <td class="r">${U.fmt(cs[i].total)}</td>
           <td class="r">${cs[i].divide ? U.fmt(cs[i].porPersona) : '<span class="muted" title="El botín no se ha dividido">Sin dividir</span>'}</td>
           <td class="r"><b>${U.fmt(cs[i].mia)}</b></td>
@@ -308,6 +311,10 @@
           <h2>Con quién</h2>
           <p class="hint" id="party-hint"></p>
           <div class="players" id="pl"></div>
+          <div class="gremio-row k-gremio">
+            <label class="chk"><input type="checkbox" name="conGremio" ${v.gremio ? 'checked' : ''}> Con un gremio</label>
+            <label class="k-gremio-n">Personas del gremio <small>(sin contarte a ti ni a los jugadores marcados)</small>${U.numInput('gremio', v.gremio || '', 'placeholder="p. ej. 20"')}</label>
+          </div>
           <label class="chk k-dividir"><input type="checkbox" name="dividir" ${v.noDividir ? '' : 'checked'}> Dividir el botín entre los participantes <small>(si lo desmarcas, todo el botín cuenta como tuyo)</small></label>
           <div class="row add-player"><input type="text" id="np" placeholder="Nombre de un jugador nuevo"><button type="button" class="btn small" id="np-add">+ Añadir jugador</button></div>
         </div>
@@ -336,7 +343,8 @@
         muerte: !!fd.get('muerte'),
         participantes: Array.from(selected), notas: fd.get('notas') || '',
       };
-      if (!fd.get('dividir') && o.participantes.length) o.noDividir = true;
+      if (fd.get('conGremio')) { const g = Math.round(U.parseNum(fd.get('gremio'))); if (g > 0) o.gremio = g; }
+      if (!fd.get('dividir') && (o.participantes.length || o.gremio)) o.noDividir = true;
       const t = TBY[o.tipo];
       if (t.solo) o.participantes = [];
       if (!t.zona) o.zonaNegra = !!fd.get('zonaNegra');
@@ -364,10 +372,13 @@
       const o = read();
       U.$$('.k-negra', form).forEach((x) => (x.hidden = !isNegra(o)));
       U.$('.k-party', form).hidden = !!t.solo;
-      U.$('.k-dividir', form).hidden = !selected.size;
+      const conGremio = U.$('[name=conGremio]', form).checked;
+      U.$('.k-gremio', form).hidden = !!t.companeros;
+      U.$('.k-gremio-n', form).hidden = !conGremio;
+      U.$('.k-dividir', form).hidden = !selected.size && !(conGremio && U.parseNum(U.$('[name=gremio]', form).value) > 0);
       U.$('#party-hint', form).textContent = t.companeros
         ? `Elige a tu compañero (${t.companeros}).`
-        : 'Tú cuentas siempre en el reparto. Marca a los compañeros que han participado.';
+        : 'Tú cuentas siempre en el reparto. Marca a los compañeros que han participado o, si vas con un gremio, indica cuántas personas sois.';
       const c = calc(o);
       const extra = c.negra ? `<div><span>${ico('poderio')}Poderío</span><b>${U.fmt(c.poderio)}</b></div>
            <div><span>${ico('valor')}Puntos de valor</span><b>${U.fmt(c.valor)}</b></div>` : '';
@@ -452,7 +463,7 @@
       const c = calc(a);
       for (const pid of a.participantes || []) {
         const s = (stats[pid] = stats[pid] || { n: 0, plata: 0, ultima: '' });
-        s.n++; s.plata += c.parteOtros;
+        s.n++; s.plata += c.porPersona;
         if ((a.fecha || '') > s.ultima) s.ultima = a.fecha;
       }
     }

@@ -655,3 +655,10 @@ a.home-tile:hover { border-color: #d6ac4f88; text-decoration: none; }
 .cmp span, .home-total .cmp span { display: inline; font-weight: 400; color: var(--muted); }
 .two-col + .two-col, .home-grid + .card, .card + .two-col { margin-top: 0; }
 .two-col { margin-bottom: 16px; }
+
+/* Actividades con gremio */
+.gremio-row { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+.gremio-row label.chk { margin-bottom: 14px; }
+.gremio-row .k-gremio-n { width: 260px; max-width: 100%; }
+.chip-gremio { border-color: #d6ac4f66; color: var(--gold); }
+.k-dividir { margin-bottom: 12px; }

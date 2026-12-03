@@ -37,11 +37,12 @@ La primera vez que abres la web, una ventana de bienvenida te pide tu nombre. Pu
 ### Actividades
 - PvE con fama: **Mazmorra grupal, estática y cofres azules y dorados de los Caminos** (nivel, fama, credi-fama, plata del suelo y plata de botín). El botín se divide entre los participantes y a tu parte se suma la plata del suelo.
 - **Farmeo**: botín total y parte por persona.
-- PvP: **Corruptas, Hellgates, Caminos, Facción, Bajadas, Dragones (zona negra/naranja), Gank, Open world, Mists 1v1 (en solitario) y Mists 2v2 (con un compañero)**: botín y parte por persona.
+- PvP: **Corruptas, Hellgates, Caminos, Facción, Bajadas, Roaming, ZvZ, Dragones (zona negra/naranja), Gank, Open world, Mists 1v1 (en solitario) y Mists 2v2 (con un compañero)**: botín y parte por persona.
 - Casilla de **zona negra** en todas las actividades; en zona negra se apuntan también el **poderío** y los **puntos de valor**.
 - En todas las actividades: **muerte** con la plata perdida, y fecha y hora que se rellenan solas al crearla.
 - **Estadísticas** con gráfico de plata ganada/perdida y de progreso de fama y credi-fama, filtrables por 24 h, 7 días, 30 días o desde siempre.
 - En las actividades en grupo puedes elegir si el botín se **divide entre los participantes** (por defecto) o no; sin dividir, todo el botín cuenta como tuyo.
+- Opción **Con un gremio**: no hace falta poner los nombres, solo cuántas personas del gremio iban; cuentan en el reparto junto a ti y a los jugadores marcados.
 - Lista de **jugadores** reutilizable, con filtros por tipo y jugador.
 
 En los formularios, la tecla Enter no guarda: solo se guarda con el botón **Guardar**.

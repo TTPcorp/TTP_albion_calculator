@@ -247,8 +247,8 @@
     // compañeros: lo que ganas en las actividades en las que van contigo
     const jug = Object.fromEntries((Store.data.jugadores || []).map((p) => [p.id, p.nombre]));
     const comp = {};
-    for (const e of A) for (const id of e.a.participantes || []) {
-      const n = jug[id] || '(desconocido)';
+    for (const e of A) for (const id of [...(e.a.participantes || []), ...(e.c.gremio ? ['__gremio'] : [])]) {
+      const n = id === '__gremio' ? 'Con gremio' : jug[id] || '(desconocido)';
       comp[n] = comp[n] || { k: n, v: 0, n: 0 };
       comp[n].v += e.neto; comp[n].n++;
     }
