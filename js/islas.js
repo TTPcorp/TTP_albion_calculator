@@ -100,6 +100,11 @@
     return { sembrado, devueltas, perdidas, sobran: Math.max(0, devueltas - sembrado), coste, ingreso, extras };
   }
 
+  /** Impuesto de venta del día. Los registros antiguos sin impuesto guardado usan la casilla Premium */
+  function taxIsla(d) {
+    return U.taxRate(d && d.impuesto ? d : U.taxDefault());
+  }
+
   function dayCalc(d) {
     const ls = (d.lineas || []).map((l) => Object.assign({ animal: isAnimal(l.item) }, lineCalc(l)));
     const ingresos = U.sum(ls, (x) => x.ingreso);
@@ -107,8 +112,8 @@
     const otros = U.sum(d.otros || [], (x) => x.importe);
     const comida = U.sum(d.comida || [], (x) => (Number(x.cantidad) || 0) * (Number(x.precio) || 0));
     return {
-      ingresos, semillas, otros, comida, impuestos: ingresos * U.taxRate(d),
-      neto: ingresos * (1 - U.taxRate(d)) - semillas - comida - otros,
+      ingresos, semillas, otros, comida, impuestos: ingresos * taxIsla(d),
+      neto: ingresos * (1 - taxIsla(d)) - semillas - comida - otros,
       semPerdidas: U.sum(ls.filter((x) => !x.animal), (x) => x.perdidas),
       criasPerdidas: U.sum(ls.filter((x) => x.animal), (x) => x.perdidas),
       alimento: U.sum((d.lineas || []).filter((l) => l.alimento), (l) => Number(l.cosechado) || 0),
@@ -473,7 +478,7 @@
         <label class="span2">Producto obtenido<input type="text" name="producto" value="${U.esc(l.producto || '')}"></label>
         <label>Cantidad obtenida${U.numInput('cosechado', l.cosechado)}</label>
         <label ${l.alimento && !animal ? 'hidden' : ''}>${ico('plata')}Precio de venta${U.numInput('precioVenta', l.precioVenta)}</label>
-        <label ${l.alimento && !animal ? 'hidden' : ''}>${animal ? 'Ingreso total' : 'Ingreso'}<output class="out ing">0</output></label>
+        <label ${l.alimento && !animal ? 'hidden' : ''}>${animal ? 'Ingreso total' : 'Ingreso'} <small>(tras impuestos)</small><output class="out ing">0</output></label>
         <p class="hint feed-note span2" ${l.alimento && !animal ? '' : 'hidden'}>Se guarda para alimentar a los animales: no cuenta como ingreso.</p>
       </div>
       <div class="extras" ${animal ? '' : 'hidden'}>
@@ -532,7 +537,7 @@
         <div class="grid4">
           <label>Isla <small>(los precios se recuerdan por isla)</small><select name="islaId">${islaOpts}</select></label>
           <label>Fecha y hora <small>(se rellena sola)</small><span class="row"><input type="date" name="fecha" value="${U.esc(v.fecha)}"><input type="time" name="hora" value="${U.esc(v.hora || '')}"></span></label>
-          ${U.taxFields(v)}
+          ${U.taxFields(v.impuesto ? v : Object.assign({}, v, U.taxDefault()))}
         </div>
 
         <h2>Cosechas y crías</h2>
@@ -589,6 +594,7 @@
     })).filter((x) => x.importe);
 
     const refresh = () => {
+      const tasa = U.taxRate(U.readTax(form));
       U.$$('.dline', lines).forEach((d) => {
         const c = lineCalc({
           sembrado: U.parseNum(U.$('[name=sembrado]', d).value), devueltas: U.parseNum(U.$('[name=devueltas]', d).value),
@@ -602,7 +608,8 @@
         });
         U.$('.perd', d).textContent = c.sobran ? `0 (sobran ${U.fmt(c.sobran)})` : U.fmt(c.perdidas);
         U.$('.coste', d).textContent = U.fmt(c.coste);
-        U.$('.ing', d).textContent = U.fmt(c.ingreso);
+        U.$('.ing', d).textContent = U.fmt(c.ingreso * (1 - tasa));
+        U.$('.ing', d).title = tasa ? `Bruto ${U.fmt(c.ingreso)} − impuestos ${U.fmt(c.ingreso * tasa)}` : '';
       });
       U.$$('tr.comida', form).forEach((tr) => {
         U.$('.ccoste', tr).textContent = U.fmt(U.parseNum(U.$('[name=ccantidad]', tr).value) * U.parseNum(U.$('[name=cprecio]', tr).value));

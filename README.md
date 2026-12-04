@@ -151,7 +151,8 @@ Se abre al entrar en la web o al pulsar el logo. Todo se puede ver por **última
 - Casilla **Premium** en la barra superior: las ventas nuevas restan un **4 %** con premium o un **8 %** sin premium.
 - Si vendes con orden de venta, puedes marcar la tasa de publicación (**+2,5 %**).
 - Cada venta guarda su propio impuesto, editable.
-- Los registros anteriores a este cambio quedan como «Ya descontado (0 %)», así que sus resultados no cambian.
+- Las facturas anteriores a este cambio quedan como «Ya descontado (0 %)», así que sus resultados no cambian.
+- En las **islas**, el impuesto se aplica a cada registro del día (el ingreso de cada cosecha ya se muestra tras impuestos). Los registros de isla que no tenían impuesto guardado usan la casilla Premium.
 
 ---
 
