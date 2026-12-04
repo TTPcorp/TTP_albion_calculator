@@ -669,3 +669,14 @@ a.home-tile:hover { border-color: #d6ac4f88; text-decoration: none; }
 
 /* Pie de página con la autoría */
 .site-foot { max-width: 1280px; margin: -40px auto 0; padding: 0 24px 24px; text-align: center; color: #6e7580; font-size: 12px; }
+
+/* ---------- Botín sin vender ---------- */
+.tag-pend { background: #e0894f26; color: #e0894f; }
+.pend { border-color: #e0894f55; }
+.pend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.pend-acts { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow: auto; }
+.pend-acts li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.pend-acts li a { display: flex; flex-direction: column; min-width: 0; color: inherit; text-decoration: none; }
+.pend-acts li a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.span3 { grid-column: span 3; }
+@media (max-width: 800px) { .pend-grid { grid-template-columns: 1fr; } .span3 { grid-column: 1 / -1; } }

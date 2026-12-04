@@ -74,6 +74,34 @@
     return r;
   }
 
+  /** ¿Botín sin vender? Solo en grupales y cofres de los Caminos; las antiguas cuentan como vendidas */
+  function sinVender(a) {
+    return !!((TBY[a.tipo] || {}).bolsas && a.botinPendiente);
+  }
+
+  /** Lo que cada jugador tiene por cobrar del botín sin vender, sumando todas las actividades.
+      { yo, gremio, jugadores: { id: { v, n } }, acts: [actividades sin vender] } */
+  function porCobrar() {
+    const out = { yo: 0, gremio: 0, total: 0, jugadores: {}, acts: [] };
+    for (const a of db().actividades) {
+      if (!sinVender(a)) continue;
+      const c = calc(a);
+      const botin = Number(a.plataBotin) || 0;
+      if (!botin) continue;
+      out.acts.push(a);
+      out.total += botin;
+      out.yo += c.botinPP;
+      if (!c.divide) continue; // sin dividir, todo el botín es mío
+      out.gremio += c.botinPP * c.gremio;
+      for (const pid of a.participantes || []) {
+        const j = (out.jugadores[pid] = out.jugadores[pid] || { v: 0, n: 0 });
+        j.v += c.botinPP; j.n++;
+      }
+    }
+    out.acts.sort((x, y) => when(y) - when(x));
+    return out;
+  }
+
   /** Momento de la actividad (fecha + hora; las antiguas sin hora usan la hora en que se crearon) */
   function when(a) {
     let hora = a.hora;
@@ -243,12 +271,13 @@
           </div>
         </div>
       </section>
+      ${pendHTML()}
       ${list.length ? `<div class="table-wrap"><table class="tbl hover">
         <thead><tr><th>Fecha</th><th>Actividad</th><th>Detalle</th><th>Con</th><th class="r">Botín total</th><th class="r">Por persona</th><th class="r">${ico('plata')}Mi parte</th><th class="r">Perdido</th><th class="r">${ico('fama')}Fama</th></tr></thead>
         <tbody>${list.map((a, i) => `<tr data-go="#/actividades/${a.id}" tabindex="0">
           <td>${U.fmtDate(a.fecha)}${a.hora ? ` <span class="muted small">${a.hora}</span>` : ''}</td>
           <td><span class="tag tag-${(TBY[a.tipo] || {}).grupo === 'PvP' ? 'pvp' : 'pve'}">${U.esc((TBY[a.tipo] || {}).label || a.tipo)}</span></td>
-          <td>${U.esc(describe(a))}</td>
+          <td>${U.esc(describe(a))}${sinVender(a) ? ' <span class="tag tag-pend" title="El botín aún no se ha vendido">Sin vender</span>' : ''}</td>
           <td class="who">${cs[i].gremio ? `<span class="chip chip-gremio">Gremio · ${cs[i].gremio}</span>` : ''}${(a.participantes || []).map((p) => `<span class="chip">${U.esc(playerName(p))}</span>`).join('') || (cs[i].gremio ? '' : '<span class="muted">Solo</span>')}</td>
           <td class="r">${U.fmt(cs[i].total)}</td>
           <td class="r">${cs[i].divide ? U.fmt(cs[i].porPersona) : '<span class="muted" title="El botín no se ha dividido">Sin dividir</span>'}</td>
@@ -263,8 +292,42 @@
     };
     ['#f-tipo', '#f-jug'].forEach((s) => U.$(s, el).addEventListener('change', upd));
     U.$$('[data-per]', el).forEach((b) => b.addEventListener('click', () => { f.periodo = b.dataset.per; renderList(el); }));
+    U.$$('[data-vendido]', el).forEach((b) => b.addEventListener('click', () => {
+      const ids = b.dataset.vendido === '@all' ? porCobrar().acts.map((a) => a.id) : [b.dataset.vendido];
+      if (ids.length > 1 && !confirm(`¿Marcar el botín de las ${ids.length} actividades como vendido? Se borrará todo lo que hay por cobrar.`)) return;
+      for (const a of db().actividades) if (ids.includes(a.id)) delete a.botinPendiente;
+      Store.save();
+      U.toast(ids.length > 1 ? 'Todo el botín marcado como vendido' : 'Botín marcado como vendido', 'ok');
+      renderList(el);
+    }));
     drawCharts(el, list);
     window.onresize = () => { if (U.$('#ch-money')) drawCharts(el, list); };
+  }
+
+  /** Tarjeta con lo que cada uno tiene por cobrar del botín que aún no se ha vendido */
+  function pendHTML() {
+    const pc = porCobrar();
+    if (!pc.acts.length) return '';
+    const filas = Object.entries(pc.jugadores).map(([id, j]) => ({ n: playerName(id), v: j.v, k: j.n }))
+      .sort((x, y) => y.v - x.v || x.n.localeCompare(y.n, 'es'));
+    return `<section class="card pend">
+      <div class="card-head"><h2>${ico('plata')}Botín sin vender · por cobrar</h2>
+        <button class="btn small" data-vendido="@all">Marcar todo como vendido</button></div>
+      <p class="hint">Suma la parte del botín de cada uno en las grupales y cofres de los Caminos marcados como «sin vender». Cuando lo vendáis, márcalos como vendidos.</p>
+      <div class="pend-grid">
+        <table class="tbl">
+          <thead><tr><th>Jugador</th><th class="r">Actividades</th><th class="r">Por cobrar</th></tr></thead>
+          <tbody>${filas.map((f) => `<tr><td>${U.esc(f.n)}</td><td class="r">${f.k}</td><td class="r"><b>${U.fmt(f.v)}</b></td></tr>`).join('')}
+            ${pc.gremio ? `<tr><td><span class="chip chip-gremio">Gremio</span></td><td class="r">—</td><td class="r"><b>${U.fmt(pc.gremio)}</b></td></tr>` : ''}
+            <tr class="muted"><td>Tu parte</td><td class="r">${pc.acts.length}</td><td class="r">${U.fmt(pc.yo)}</td></tr></tbody>
+          <tfoot><tr><td>Botín total sin vender</td><td></td><td class="r"><b>${U.fmt(pc.total)}</b></td></tr></tfoot>
+        </table>
+        <ul class="pend-acts">${pc.acts.map((a) => `<li>
+          <a href="#/actividades/${a.id}"><b>${U.esc((TBY[a.tipo] || {}).label)}</b>
+            <span class="muted small">${U.fmtDate(a.fecha)} · ${U.fmt(a.plataBotin)} · ${(a.participantes || []).map(playerName).map(U.esc).join(', ') || 'solo'}</span></a>
+          <button class="btn small" data-vendido="${a.id}">Vendido</button></li>`).join('')}</ul>
+      </div>
+    </section>`;
   }
 
   function byName(a, b) { return a.nombre.localeCompare(b.nombre, 'es'); }
@@ -302,6 +365,8 @@
         </div>
         <div class="grid4 k-bolsas">
           <label>${ico('plata')}Bolsas de plata <small>(se reparten si divides el botín)</small>${U.numInput('plataBolsas', v.plataBolsas)}</label>
+          <label class="chk span3"><input type="checkbox" name="vendido" ${v.botinPendiente ? '' : 'checked'}> Botín ya vendido
+            <small>(si no, la parte de botín de cada compañero se suma a lo que tiene por cobrar)</small></label>
         </div>
         <div class="grid4 k-botin">
           <label>${ico('plata')}Botín total${U.numInput('botin', v.botin)}</label>
@@ -357,7 +422,10 @@
         o.nivel = Number(fd.get('nivel')); o.nivelEnc = Number(fd.get('nivelEnc'));
         o.fama = U.parseNum(fd.get('fama')); o.crefiFama = U.parseNum(fd.get('crefiFama'));
         o.plataSuelo = U.parseNum(fd.get('plataSuelo')); o.plataBotin = U.parseNum(fd.get('plataBotin'));
-        if (t.bolsas) o.plataBolsas = U.parseNum(fd.get('plataBolsas'));
+        if (t.bolsas) {
+          o.plataBolsas = U.parseNum(fd.get('plataBolsas'));
+          if (!fd.get('vendido')) o.botinPendiente = true;
+        }
       } else {
         o.botin = U.parseNum(fd.get('botin'));
       }
@@ -391,12 +459,14 @@
            <div><span>${ico('valor')}Puntos de valor</span><b>${U.fmt(c.valor)}</b></div>` : '';
       const loss = c.muerte ? `<div><span>− Plata perdida</span><b class="neg">${U.fmt(c.perdida)}</b></div>
            <div class="hl"><span>Mi balance neto</span><b>${U.fmtSigned(c.neto)}</b></div>` : '';
+      const pend = sinVender(o) && c.divide && c.n > 1 && c.botinPP
+        ? `<div class="hl"><span>Por cobrar cada compañero</span><b>${U.fmt(c.botinPP)}</b></div>` : '';
       U.$('#res', form).innerHTML = t.kind === 'mazmorra'
         ? `<div><span>Participantes</span><b>${c.n}</b></div>
            <div><span>${c.divide ? 'Botín ÷ ' + c.n : 'Botín (sin dividir)'}</span><b>${U.fmt(c.botinPP)}</b></div>
            ${t.bolsas ? `<div><span>+ ${c.divide ? 'Bolsas de plata ÷ ' + c.n : 'Bolsas de plata (sin dividir)'}</span><b>${U.fmt(c.bolsasPP)}</b></div>` : ''}
            <div><span>+ Plata del suelo</span><b>${U.fmt(c.suelo)}</b></div>
-           <div class="hl"><span>${ico('plata')}Mi plata total</span><b>${U.fmt(c.mia)}</b></div>${loss}${extra}`
+           <div class="hl"><span>${ico('plata')}Mi plata total</span><b>${U.fmt(c.mia)}</b></div>${pend}${loss}${extra}`
         : `<div><span>Participantes</span><b>${c.n}</b></div>
            <div><span>Botín total</span><b>${U.fmt(c.total)}</b></div>
            <div class="hl"><span>${ico('plata')}${c.divide ? 'Parte por persona' : 'Mi parte (sin dividir)'}</span><b>${U.fmt(c.porPersona)}</b></div>${loss}${extra}`;
@@ -475,17 +545,18 @@
         if ((a.fecha || '') > s.ultima) s.ultima = a.fecha;
       }
     }
+    const pc = porCobrar().jugadores;
     const list = db().jugadores.slice().sort((a, b) => ((stats[b.id] || {}).n || 0) - ((stats[a.id] || {}).n || 0) || byName(a, b));
     el.innerHTML = `
       <div class="page-head"><div><a href="#/actividades" class="back">← Actividades</a><h1>Jugadores</h1></div></div>
       <div class="card">
         <div class="row add-player"><input type="text" id="np" placeholder="Nombre del jugador"><button class="btn primary small" id="np-add">+ Añadir</button></div>
         ${list.length ? `<table class="tbl">
-          <thead><tr><th>Jugador</th><th class="r">Actividades juntos</th><th class="r">Plata que se ha llevado</th><th>Última</th><th></th></tr></thead>
+          <thead><tr><th>Jugador</th><th class="r">Actividades juntos</th><th class="r">Plata que se ha llevado</th><th class="r">Por cobrar <small class="muted">(botín sin vender)</small></th><th>Última</th><th></th></tr></thead>
           <tbody>${list.map((p) => {
             const s = stats[p.id] || { n: 0, plata: 0, ultima: '' };
             return `<tr><td><input type="text" class="pname" data-id="${p.id}" value="${U.esc(p.nombre)}"></td>
-              <td class="r">${s.n}</td><td class="r">${U.fmt(s.plata)}</td><td>${U.fmtDate(s.ultima)}</td>
+              <td class="r">${s.n}</td><td class="r">${U.fmt(s.plata)}</td><td class="r">${pc[p.id] ? `<b>${U.fmt(pc[p.id].v)}</b>` : '—'}</td><td>${U.fmtDate(s.ultima)}</td>
               <td class="r"><button class="btn small" data-filter="${p.id}">Ver actividades</button>
                 <button class="icon-btn" data-del="${p.id}" title="Eliminar">✕</button></td></tr>`;
           }).join('')}</tbody></table>` : '<p class="empty">Todavía no hay jugadores.</p>'}
@@ -514,5 +585,5 @@
     }));
   }
 
-  window.Actividades = { render: render, calc: calc, when: when, describe: (a) => (TBY[a.tipo] || {}).label || a.tipo, TIPOS: TIPOS };
+  window.Actividades = { render: render, calc: calc, when: when, porCobrar: porCobrar, describe: (a) => (TBY[a.tipo] || {}).label || a.tipo, TIPOS: TIPOS };
 })();

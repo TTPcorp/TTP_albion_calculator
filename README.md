@@ -85,6 +85,7 @@ Se abre al entrar en la web o al pulsar el logo. Todo se puede ver por **última
 
 - **Con quién:** marca jugadores de tu lista o elige **Con un gremio** e indica solo cuántas personas iban, sin nombres.
 - **Dividir o no el botín:** por defecto se reparte entre todos; si desmarcas la casilla, todo el botín cuenta como tuyo.
+- **Botín sin vender:** en las grupales y los cofres de los Caminos puedes desmarcar **Botín ya vendido**. Mientras no se venda, la parte de botín de cada compañero se suma en la tarjeta **Botín sin vender · por cobrar** (y en la lista de jugadores), juntando todas las actividades. Cuando lo vendáis, marca cada actividad o todas como vendidas.
 - **Zona negra** con **poderío** y **puntos de valor**, y **muertes** con la plata perdida.
 - La fecha y la hora se rellenan solas.
 - **Estadísticas** de plata ganada y perdida y de la fama y credi-fama ganadas en cada día (o en cada hora, semana o mes, según el periodo), con filtros por tipo, jugador y periodo.
