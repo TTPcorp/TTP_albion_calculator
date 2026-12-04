@@ -148,14 +148,12 @@
       const c = calc(a);
       up[i] += c.mia; down[i] += c.perdida; fama[i] += c.fama; credi[i] += c.crefi;
     }
-    const acc = (arr) => { let x = 0; return arr.map((v) => (x += v)); };
     const labels = bs.map((b) => b.label), tips = bs.map((b) => b.tip);
     Charts.gainLoss(U.$('#ch-money', el), { labels, tips, up, down });
-    const fa = acc(fama), ca = acc(credi);
+    // fama ganada en cada periodo (no acumulada), para ver qué días se ha ganado más o menos
     Charts.lines(U.$('#ch-fame', el), {
-      labels, tips,
-      series: [{ name: 'Fama acumulada', cls: 's-fame', values: fa }, { name: 'Credi-fama acumulada', cls: 's-credi', values: ca }],
-      extra: (i) => `<div class="tnet">En este periodo <span>+${U.fmt(fama[i])} / +${U.fmt(credi[i])}</span></div>`,
+      labels, tips, dots: true, aria: 'Fama ganada por periodo',
+      series: [{ name: 'Fama ganada', cls: 's-fame', values: fama }, { name: 'Credi-fama ganada', cls: 's-credi', values: credi }],
     });
   }
 
@@ -239,7 +237,7 @@
             <div class="chart-box" id="ch-money"></div>
           </div>
           <div>
-            <h3>Progreso de fama</h3>
+            <h3>Fama ganada</h3>
             <div class="legend"><span><i class="sw s-fame"></i>Fama</span><span><i class="sw s-credi"></i>Credi-fama</span></div>
             <div class="chart-box" id="ch-fame"></div>
           </div>

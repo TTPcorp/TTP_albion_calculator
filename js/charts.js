@@ -119,7 +119,8 @@
     },
 
     /**
-     * Líneas acumuladas (progreso). data: {labels, tips, series:[{name, cls, values}]}
+     * Líneas. data: {labels, tips, series:[{name, cls, values}], dots, aria}
+     * Con «dots» se marca cada punto (valores por periodo); si no, solo el último (progreso acumulado).
      */
     lines(box, data) {
       const w = Math.max(300, box.clientWidth || 600);
@@ -134,11 +135,13 @@
         const pts = s.values.map((v, i) => `${cx(i)},${y(v)}`).join(' ');
         marks += `<polyline class="ln ${s.cls}" points="${pts}"/>`;
         const last = s.values.length - 1;
-        if (last >= 0) {
+        if (data.dots) {
+          marks += s.values.map((v, i) => `<circle class="dot ${s.cls}" cx="${cx(i)}" cy="${y(v)}" r="${v ? 3.5 : 2}"/>`).join('');
+        } else if (last >= 0) {
           marks += `<circle class="dot ${s.cls}" cx="${cx(last)}" cy="${y(s.values[last])}" r="4"/>`;
         }
       }
-      box.innerHTML = `<svg viewBox="0 0 ${w} ${H}" class="chart" role="img" aria-label="Fama acumulada">
+      box.innerHTML = `<svg viewBox="0 0 ${w} ${H}" class="chart" role="img" aria-label="${U.esc(data.aria || 'Evolución')}">
         <rect class="guide" y="${PAD.t}" height="${H - PAD.t - PAD.b}" style="display:none"/>
         ${axes(w, sc, y)}${marks}${xLabels(data.labels, x0, step, w)}
         <rect x="${PAD.l}" y="0" width="${w - PAD.l - PAD.r}" height="${H}" fill="transparent"/></svg>

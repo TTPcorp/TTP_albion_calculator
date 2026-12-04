@@ -87,7 +87,7 @@ Se abre al entrar en la web o al pulsar el logo. Todo se puede ver por **última
 - **Dividir o no el botín:** por defecto se reparte entre todos; si desmarcas la casilla, todo el botín cuenta como tuyo.
 - **Zona negra** con **poderío** y **puntos de valor**, y **muertes** con la plata perdida.
 - La fecha y la hora se rellenan solas.
-- **Estadísticas** de plata ganada y perdida y de progreso de fama y credi-fama, con filtros por tipo, jugador y periodo.
+- **Estadísticas** de plata ganada y perdida y de la fama y credi-fama ganadas en cada día (o en cada hora, semana o mes, según el periodo), con filtros por tipo, jugador y periodo.
 - Lista de **jugadores** reutilizable, con lo que habéis hecho juntos.
 
 ### Islas
