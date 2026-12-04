@@ -3,13 +3,14 @@
   'use strict';
 
   // kind: 'mazmorra' (fama, credi-fama, plata del suelo, plata de botín, nivel)
+  //       bolsas: true → además, bolsas de plata (se reparten como el botín)
   //       'farmeo'   (botín total repartido)
   //       'pvp'      (botín total repartido)
   const TIPOS = [
-    { id: 'grupal', label: 'Mazmorra grupal', grupo: 'PvE', kind: 'mazmorra' },
+    { id: 'grupal', label: 'Mazmorra grupal', grupo: 'PvE', kind: 'mazmorra', bolsas: true },
     { id: 'estatica', label: 'Mazmorra estática', grupo: 'PvE', kind: 'mazmorra' },
-    { id: 'azul', label: 'Cofre azul (Caminos)', grupo: 'PvE', kind: 'mazmorra' },
-    { id: 'dorada', label: 'Cofre dorado (Caminos)', grupo: 'PvE', kind: 'mazmorra' },
+    { id: 'azul', label: 'Cofre azul (Caminos)', grupo: 'PvE', kind: 'mazmorra', bolsas: true },
+    { id: 'dorada', label: 'Cofre dorado (Caminos)', grupo: 'PvE', kind: 'mazmorra', bolsas: true },
     { id: 'farmeo', label: 'Farmeo', grupo: 'PvE', kind: 'farmeo' },
     { id: 'corruptas', label: 'Corruptas', grupo: 'PvP', kind: 'pvp' },
     { id: 'hellgates', label: 'Hellgates', grupo: 'PvP', kind: 'pvp' },
@@ -53,11 +54,14 @@
     if (t.kind === 'mazmorra') {
       const botin = Number(a.plataBotin) || 0;
       const suelo = Number(a.plataSuelo) || 0;
-      const porPersona = botin / d;
-      r = { n, total: botin + suelo, porPersona, mia: porPersona + suelo, fama: Number(a.fama) || 0, crefi: Number(a.crefiFama) || 0 };
+      const bolsas = t.bolsas ? Number(a.plataBolsas) || 0 : 0; // las bolsas se reparten igual que el botín
+      const botinPP = botin / d, bolsasPP = bolsas / d;
+      const porPersona = botinPP + bolsasPP;
+      r = { n, total: botin + bolsas + suelo, botinPP, bolsas, bolsasPP, suelo, porPersona, mia: porPersona + suelo,
+        fama: Number(a.fama) || 0, crefi: Number(a.crefiFama) || 0 };
     } else {
       const botin = Number(a.botin) || 0;
-      r = { n, total: botin, porPersona: botin / d, mia: botin / d, fama: 0, crefi: 0 };
+      r = { n, total: botin, botinPP: botin / d, bolsas: 0, bolsasPP: 0, suelo: 0, porPersona: botin / d, mia: botin / d, fama: 0, crefi: 0 };
     }
     r.divide = divide;
     r.gremio = gremio;
@@ -298,6 +302,9 @@
           <label>${ico('plata')}Plata del suelo <small>(solo mía)</small>${U.numInput('plataSuelo', v.plataSuelo)}</label>
           <label>${ico('plata')}Plata de botín <small>(se reparte)</small>${U.numInput('plataBotin', v.plataBotin)}</label>
         </div>
+        <div class="grid4 k-bolsas">
+          <label>${ico('plata')}Bolsas de plata <small>(se reparten si divides el botín)</small>${U.numInput('plataBolsas', v.plataBolsas)}</label>
+        </div>
         <div class="grid4 k-botin">
           <label>${ico('plata')}Botín total${U.numInput('botin', v.botin)}</label>
         </div>
@@ -352,6 +359,7 @@
         o.nivel = Number(fd.get('nivel')); o.nivelEnc = Number(fd.get('nivelEnc'));
         o.fama = U.parseNum(fd.get('fama')); o.crefiFama = U.parseNum(fd.get('crefiFama'));
         o.plataSuelo = U.parseNum(fd.get('plataSuelo')); o.plataBotin = U.parseNum(fd.get('plataBotin'));
+        if (t.bolsas) o.plataBolsas = U.parseNum(fd.get('plataBolsas'));
       } else {
         o.botin = U.parseNum(fd.get('botin'));
       }
@@ -366,6 +374,7 @@
       const t = TBY[tipo];
       U.$$('.k-mazmorra', form).forEach((x) => (x.hidden = t.kind !== 'mazmorra'));
       U.$$('.k-botin', form).forEach((x) => (x.hidden = t.kind === 'mazmorra'));
+      U.$$('.k-bolsas', form).forEach((x) => (x.hidden = !t.bolsas));
       U.$$('.k-zona', form).forEach((x) => (x.hidden = !t.zona));
       U.$('.k-muerte', form).hidden = !U.$('[name=muerte]', form).checked;
       U.$('.k-negrachk', form).hidden = !!t.zona;
@@ -386,8 +395,9 @@
            <div class="hl"><span>Mi balance neto</span><b>${U.fmtSigned(c.neto)}</b></div>` : '';
       U.$('#res', form).innerHTML = t.kind === 'mazmorra'
         ? `<div><span>Participantes</span><b>${c.n}</b></div>
-           <div><span>${c.divide ? 'Botín ÷ ' + c.n : 'Botín (sin dividir)'}</span><b>${U.fmt(c.porPersona)}</b></div>
-           <div><span>+ Plata del suelo</span><b>${U.fmt(c.mia - c.porPersona)}</b></div>
+           <div><span>${c.divide ? 'Botín ÷ ' + c.n : 'Botín (sin dividir)'}</span><b>${U.fmt(c.botinPP)}</b></div>
+           ${t.bolsas ? `<div><span>+ ${c.divide ? 'Bolsas de plata ÷ ' + c.n : 'Bolsas de plata (sin dividir)'}</span><b>${U.fmt(c.bolsasPP)}</b></div>` : ''}
+           <div><span>+ Plata del suelo</span><b>${U.fmt(c.suelo)}</b></div>
            <div class="hl"><span>${ico('plata')}Mi plata total</span><b>${U.fmt(c.mia)}</b></div>${loss}${extra}`
         : `<div><span>Participantes</span><b>${c.n}</b></div>
            <div><span>Botín total</span><b>${U.fmt(c.total)}</b></div>

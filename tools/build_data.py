@@ -116,7 +116,11 @@ def parse_recipes(reqs):
             res.append([rid, float(c["@count"]), noret])
         if not res:
             continue
-        recipes.append({"r": res, "n": int(float(req.get("@amountcrafted", "1") or 1))})
+        rec = {"r": res, "n": int(float(req.get("@amountcrafted", "1") or 1))}
+        focus = int(float(req.get("@craftingfocus", "0") or 0))
+        if focus:
+            rec["f"] = focus  # coste de foco base por lote, sin especialización
+        recipes.append(rec)
     return recipes
 
 

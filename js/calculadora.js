@@ -16,7 +16,16 @@
     expandir: false,
     tasaRef: 0,      // plata por 100 de nutrición en la estación de refinado
     tasaCraft: 0,    // plata por 100 de nutrición en la estación de crafteo
+    // Especialización (Tablero del destino): no cambia el retorno, baja el coste de foco
+    specMaestria: 0, // nivel de la maestría del árbol (0-100)
+    specObjeto: 0,   // nivel de especialización del objeto que fabricas (0-100)
+    specOtros: 0,    // suma de niveles de los demás specs del mismo árbol
+    specOtrosArt: 0, // ídem, de los specs de objetos de artefacto (cuentan la mitad)
   };
+
+  /** Puntos de eficiencia de foco por nivel (Tablero del destino, 2026) */
+  const FCE = { maestria: 30, objeto: 250, otros: 30, otrosArt: 15 };
+  const FOCO_DIA = 10000; // foco que recarga la cuenta Premium cada día
 
   function settings() {
     const a = Store.data.ajustes;
@@ -32,6 +41,14 @@
     const bonus = Number(cfg.base) + (cfg.ciudad ? Number(refine ? cfg.bonusRef : cfg.bonusCraft) : 0) +
       (cfg.foco ? Number(cfg.bonusFoco) : 0) + Number(cfg.extra || 0);
     return 1 - 1 / (1 + bonus / 100);
+  }
+
+  /** Eficiencia de foco por la especialización y factor de coste: cada 10.000 puntos el foco cuesta la mitad */
+  function spec(cfg) {
+    const lvl = (x, max) => Math.min(Math.max(Number(x) || 0, 0), max);
+    const puntos = lvl(cfg.specMaestria, 100) * FCE.maestria + lvl(cfg.specObjeto, 100) * FCE.objeto +
+      lvl(cfg.specOtros, 1e5) * FCE.otros + lvl(cfg.specOtrosArt, 1e5) * FCE.otrosArt;
+    return { puntos, factor: Math.pow(0.5, puntos / 10000) };
   }
 
   function explode(id, qty, recipeIdx, cfg, useRRR, acc, fees, depth) {
@@ -57,10 +74,14 @@
     const cfg = a.calc;
     const base = {}, real = {}, fees = { v: 0 };
     const products = [];
+    const sp = spec(cfg);
     for (const row of a.calcRows) {
       const id = D.variantId(row.fam, row.t, row.e);
       if (!id || !(row.qty > 0)) continue;
-      products.push({ id, qty: row.qty });
+      const it = D.item(id);
+      const rc = it && it.r ? it.r[row.rc || 0] || it.r[0] : null;
+      const focoBase = rc && rc.f ? rc.f * row.qty / (rc.n || 1) : 0;
+      products.push({ id, qty: row.qty, focoBase, foco: focoBase * sp.factor });
       explode(id, row.qty, row.rc, cfg, false, base, null, 0);
       explode(id, row.qty, row.rc, cfg, true, real, fees, 0);
     }
@@ -68,7 +89,7 @@
       const it = D.item(id) || {};
       return { id, t: it.t || 0, e: it.e || 0, fam: it.f, nombre: D.itemName(id), base: base[id], real: real[id] || 0 };
     }).sort((x, y) => x.t - y.t || x.e - y.e || x.nombre.localeCompare(y.nombre, 'es'));
-    return { rows, fees: fees.v, products };
+    return { rows, fees: fees.v, products, spec: sp };
   }
 
   /* ---------- Vista ---------- */
@@ -109,13 +130,24 @@
           </div>
           <div class="calc-box" id="c-rrr"></div>
 
+          <h2>Especialización (spec)</h2>
+          <p class="hint">La especialización <b>no cambia la tasa de retorno</b>: baja el coste de foco. Cada 10.000 puntos de eficiencia de foco, el foco cuesta la mitad.</p>
+          <div class="grid2">
+            <label>Maestría del árbol <small>(nivel 0-100 · 30 pts/nivel)</small>${U.numInput('specMaestria', cfg.specMaestria)}</label>
+            <label>Spec del objeto <small>(nivel 0-100 · 250 pts/nivel)</small>${U.numInput('specObjeto', cfg.specObjeto)}</label>
+            <label>Otros specs del árbol <small>(suma de niveles · 30 pts/nivel)</small>${U.numInput('specOtros', cfg.specOtros)}</label>
+            <label>Otros specs de artefacto <small>(suma de niveles · 15 pts/nivel)</small>${U.numInput('specOtrosArt', cfg.specOtrosArt)}</label>
+          </div>
+          <div class="calc-box" id="c-spec"></div>
+
           <h2>Opciones</h2>
           <label class="chk"><input type="checkbox" name="expandir" ${cfg.expandir ? 'checked' : ''}> Desglosar los recursos para la escalada</label>
           <div class="grid2">
             <label>Tasa estación refinado <small>(plata / 100 nutrición)</small>${U.numInput('tasaRef', cfg.tasaRef)}</label>
             <label>Tasa estación crafteo <small>(plata / 100 nutrición)</small>${U.numInput('tasaCraft', cfg.tasaCraft)}</label>
           </div>
-          <p class="hint">Valores de referencia: ciudad real sin bonus 15,3 %, con foco 43,5 %, ciudad con bonus de refinado 36,7 %, con bonus y foco 53,9 %.
+          <p class="hint">Valores de referencia (2026): ciudad real sin bonus 15,3 %, con foco 43,5 %.
+            Crafteo en la ciudad con bonus para ese objeto 24,8 %, con foco 47,9 %. Refinado en la ciudad con bonus 36,7 %, con foco 53,9 %.
             Comprueba siempre el valor que muestra el juego en la estación.</p>
         </section>
       </div>
@@ -190,6 +222,9 @@
     function update() {
       U.$('#c-rrr', el).innerHTML = `<div><span>RRR refinado</span><b>${U.pct(rrr(cfg, true))}</b></div>
         <div><span>RRR crafteo</span><b>${U.pct(rrr(cfg, false))}</b></div>`;
+      const sp = spec(cfg);
+      U.$('#c-spec', el).innerHTML = `<div><span>Eficiencia de foco</span><b>${U.fmt(sp.puntos)} pts</b></div>
+        <div><span>Coste de foco</span><b>${U.pct(sp.factor)} <small class="muted">(${sp.factor < 1 ? U.fmt(1 / sp.factor, 2) + '× menos' : 'sin reducción'})</small></b></div>`;
       drawOutput(U.$('#c-out', el), a);
     }
 
@@ -227,6 +262,7 @@
       ${res.fees ? `<tr><td colspan="5" class="r">Tasa de estación (estimación)</td><td class="r">${U.fmt(res.fees)}</td></tr>
       <tr><td colspan="5" class="r">Total</td><td class="r"><b id="c-total2">${U.fmt(total + res.fees)}</b></td></tr>` : ''}
       </tfoot></table></div>
+      ${focoHTML(res, a.calc)}
       <p class="hint">“Con retorno” descuenta la media de recursos devueltos (RRR) y se redondea hacia arriba. Los artefactos y objetos especiales no se devuelven.
         La tasa de estación se calcula como valor del objeto × 0,1125 × tasa / 100.</p>`;
     out.innerHTML = html;
@@ -259,5 +295,21 @@
     });
   }
 
-  window.Calculadora = { render: render, rrr: rrr, compute: compute };
+  /** Foco que gastarías con tu especialización en los objetos de la lista */
+  function focoHTML(res, cfg) {
+    const ps = res.products.filter((p) => p.focoBase > 0);
+    if (!ps.length) return '';
+    const tot = U.sum(ps, (p) => p.foco), totBase = U.sum(ps, (p) => p.focoBase);
+    return `<h3>Foco necesario ${cfg.foco ? '' : '<small class="muted">(si usas foco)</small>'}</h3>
+      <div class="table-wrap"><table class="tbl">
+      <thead><tr><th>Objeto</th><th class="r">Sin spec</th><th class="r">Con tu spec</th></tr></thead>
+      <tbody>${ps.map((p) => `<tr><td>${U.fmt(p.qty)}× ${U.esc(D.itemName(p.id))} ${U.tierLabel(D.item(p.id).t, D.item(p.id).e)}</td>
+        <td class="r">${U.fmt(p.focoBase)}</td><td class="r"><b>${U.fmt(Math.ceil(p.foco))}</b></td></tr>`).join('')}</tbody>
+      ${ps.length > 1 ? `<tfoot><tr><td class="r">Total</td><td class="r">${U.fmt(totBase)}</td><td class="r"><b>${U.fmt(Math.ceil(tot))}</b></td></tr></tfoot>` : ''}
+      </table></div>
+      <p class="hint">Con tu spec (${U.fmt(res.spec.puntos)} puntos de eficiencia) son unos <b>${U.fmt(tot / FOCO_DIA, 1)} días</b> de foco Premium (${U.fmt(FOCO_DIA)} al día).
+        Solo cuenta el foco de los objetos de la lista, no el del refinado intermedio si desglosas la escalada. El juego redondea el foco de cada fabricación.</p>`;
+  }
+
+  window.Calculadora = { render: render, rrr: rrr, compute: compute, spec: spec };
 })();

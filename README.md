@@ -78,7 +78,7 @@ Se abre al entrar en la web o al pulsar el logo. Todo se puede ver por **última
 
 | Tipo | Actividades | Qué se apunta |
 |---|---|---|
-| **PvE con fama** | Mazmorra grupal, estática, cofres azules y dorados de los Caminos | Nivel, fama, credi-fama, plata del suelo (solo tuya) y plata de botín (se reparte) |
+| **PvE con fama** | Mazmorra grupal, estática, cofres azules y dorados de los Caminos | Nivel, fama, credi-fama, plata del suelo (solo tuya) y plata de botín (se reparte). En las grupales y los cofres de los Caminos, también **bolsas de plata** (se reparten igual que el botín si lo divides) |
 | **Farmeo** | Farmeo | Botín total y parte por persona |
 | **PvP** | Corruptas, Hellgates, Caminos, Facción, Bajadas, Roaming, ZvZ, Dragones (zona negra/naranja), Gank y Open world | Botín total y parte por persona |
 | **Mists** | Mists 1v1 (en solitario) y Mists 2v2 (con un compañero) | Botín total |
@@ -131,6 +131,7 @@ Se abre al entrar en la web o al pulsar el logo. Todo se puede ver por **última
 - Elige uno o varios objetos (recursos refinados, armas, armaduras, comida, pociones…), tier, encantamiento y cantidad.
 - Muestra los recursos necesarios **ordenados por tier**, con y sin **tasa de retorno (RRR)**.
 - **Bonus editables:** base 18 %, bonus de ciudad (refinado 40 %, crafteo 15 %), foco 59 % y bonus extra. También puedes poner el RRR a mano.
+- **Especialización (spec):** pones tu nivel de maestría, el spec del objeto y la suma de niveles de los otros specs del árbol. La calculadora muestra la eficiencia de foco y **el foco que necesitas** con y sin spec (y cuántos días de foco Premium son). El spec no cambia la tasa de retorno.
 - **Desglose:** puede desglosar los refinados de tiers inferiores hasta el recurso en bruto.
 - **Extras:** estima la tasa de la estación y crea una factura de compra con la lista.
 
@@ -165,8 +166,8 @@ beneficio = ventas (tras impuestos) + valor de los sobrantes generados
 ### Reparto en actividades
 
 ```text
-tu parte = botín ÷ (tú + jugadores marcados + personas del gremio)   [+ plata del suelo]
-         = botín entero                                              si no se divide
+tu parte = (botín + bolsas de plata) ÷ (tú + jugadores marcados + personas del gremio)   [+ plata del suelo]
+         = botín + bolsas de plata enteros                                                  si no se divide
 balance  = tu parte − plata perdida al morir
 ```
 
@@ -176,6 +177,15 @@ balance  = tu parte − plata perdida al morir
 RRR = 1 − 1 / (1 + bonus de producción)
 recursos con retorno = recursos de la receta × (1 − RRR)
 ```
+
+La especialización no cambia el RRR, sino el **foco**:
+
+```text
+eficiencia de foco = maestría × 30 + spec del objeto × 250 + otros specs del árbol × 30 (× 15 si son de artefacto)
+foco con spec      = foco de la receta × 0,5 ^ (eficiencia de foco / 10.000)
+```
+
+Con maestría y spec al 100 (28.000 puntos) el foco cuesta unas 7 veces menos.
 
 El resultado con retorno supone que **vuelves a craftear con todo lo que te devuelven**, una y otra vez. Es una media, y con muy pocos objetos puede sobrar alguna tanda incompleta. Los artefactos y objetos especiales nunca se devuelven.
 
@@ -244,7 +254,8 @@ Salen del volcado del cliente del juego, [ao-data/ao-bin-dumps](https://github.c
 
 - recetas, tiers y encantamientos;
 - nombres en español;
-- probabilidades de recuperar semillas y crías, y el bonus de foco.
+- probabilidades de recuperar semillas y crías, y el bonus de foco;
+- coste de foco base de cada receta.
 
 Después de un parche:
 
