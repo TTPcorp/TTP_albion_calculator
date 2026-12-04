@@ -79,7 +79,20 @@
     { k: 'otros', n: 'Otros', color: '#939aa5', desc: 'Cualquier otra cosa: artefactos, abalorios, cofres del gremio…' },
   ];
 
+  /** Tipos entre los que se puede pasar plata a mano (los automáticos se calculan solos) */
+  const TRANSFERIBLES = ['liquida', 'objetos', 'monturas', 'oro', 'otros'];
+
   function fortunaCfg() { return Store.data.fortuna || null; }
+
+  function activo(k) { return ACTIVOS.find((a) => a.k === k) || { k, n: k }; }
+
+  /** Transferencias manuales entre tipos de activo hechas después de poner los datos */
+  function transferencias() {
+    const cfg = fortunaCfg();
+    if (!cfg) return [];
+    const desde = cfg.desde || 0;
+    return (cfg.transfers || []).filter((t) => t.t > desde).sort((a, b) => b.t - a.t);
+  }
 
   /** Instante en que un registro movió la plata (las fichas antiguas sin hora de creación usan su fecha) */
   function ts(x, fecha) { return x && x.creado ? x.creado : fechaDia(fecha).getTime(); }
@@ -112,17 +125,28 @@
     const desde = cfg.desde || 0;
     const movs = movimientosLiquidos().filter((m) => m.t > desde);
     const m = cfg.manual || {};
+    const trs = transferencias();
+    // lo que entra o sale de cada tipo por las transferencias (el oro se mueve en cantidad de oro)
+    const delta = (k) => U.sum(trs, (t) => (t.a === k ? t.cantidad : 0) - (t.de === k ? t.cantidad : 0));
+    const oroCantidad = (Number(m.oroCantidad) || 0) + U.sum(trs, (t) => (t.a === 'oro' ? t.oro : 0) - (t.de === 'oro' ? t.oro : 0));
+    for (const t of trs) {
+      if (t.de === 'liquida' || t.a === 'liquida') {
+        const v = t.de === 'liquida' ? -t.cantidad : t.cantidad;
+        movs.push({ t: t.t, v, n: 'Transferencia · ' + activo(t.de).n + ' → ' + activo(t.a).n + (t.nota ? ' (' + t.nota + ')' : ''), go: '#/fortuna' });
+      }
+    }
+    movs.sort((a, b) => b.t - a.t);
     const v = {
       liquida: (Number(cfg.liquida) || 0) + U.sum(movs, (x) => x.v),
       invertida: U.sum((Store.data.operaciones || []).filter((o) => !o.venta), (o) => Facturas.calc(o).costeTotal),
       recursos: U.sum(Facturas.leftoverPool(null).filter((p) => p.disponible > 0), (p) => p.disponible * (Number(p.sob.valor) || 0)),
-      objetos: Number(m.objetos) || 0,
-      monturas: Number(m.monturas) || 0,
-      oro: (Number(m.oroCantidad) || 0) * (Number(m.oroPrecio) || 0),
-      otros: Number(m.otros) || 0,
+      objetos: (Number(m.objetos) || 0) + delta('objetos'),
+      monturas: (Number(m.monturas) || 0) + delta('monturas'),
+      oro: oroCantidad * (Number(m.oroPrecio) || 0),
+      otros: (Number(m.otros) || 0) + delta('otros'),
     };
     const total = U.sum(ACTIVOS, (a) => v[a.k]);
-    return { v, total, movs, cfg };
+    return { v, total, movs, cfg, trs, oroCantidad, oroPrecio: Number(m.oroPrecio) || 0 };
   }
 
   /** Guarda el total de hoy para el gráfico de evolución */
@@ -151,5 +175,5 @@
     return close;
   }
 
-  window.Resumen = { SECC, ACTIVOS, iso, sign, eventos, porDia, rachas, fortuna, movimientosLiquidos, registrarFortuna, modal };
+  window.Resumen = { SECC, ACTIVOS, TRANSFERIBLES, activo, transferencias, iso, sign, eventos, porDia, rachas, fortuna, movimientosLiquidos, registrarFortuna, modal };
 })();

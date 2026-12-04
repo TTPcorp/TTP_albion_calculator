@@ -123,7 +123,8 @@ Se abre al entrar en la web o al pulsar el logo. Todo se puede ver por **última
 - La primera vez aparece **«Pendiente de añadir datos»**. Pones tu plata líquida y el valor de tu equipo, monturas, oro (cantidad × precio) y otros. Se puede cambiar en cualquier momento con **Editar datos**.
 - A partir de ahí **se actualiza sola** con todo lo que registras (ver [cómo se calcula](#la-fortuna-se-actualiza-sola)).
 - **Gráficos:** el reparto por tipo de activo y el de **líquida / invertida / en bienes**.
-- **Evolución diaria** y lista de movimientos automáticos.
+- **Transferencias entre tipos:** con **⇄ Transferir** pasas plata de un tipo de fortuna a otro sin hacer una factura, para compras que no esperan un retorno directo. Por ejemplo, al comprar una montura pasas la plata de **Plata líquida** a **Monturas**; al comprar un arma o equipo, a **Equipo y objetos**; y al venderlos, al revés. La fortuna total no cambia. Funciona entre plata líquida, equipo y objetos, monturas, oro y otros (con el oro se indica también la cantidad de oro). Cada transferencia se puede deshacer.
+- **Evolución diaria** y lista de movimientos de plata líquida.
 
 ### Calculadora
 
@@ -186,6 +187,7 @@ El resultado con retorno supone que **vuelves a craftear con todo lo que te devu
 | Registras su venta | ➕ ventas tras impuestos | ➖ lo invertido |
 | Registras una actividad | ➕ / ➖ tu balance | |
 | Registras un día de isla | ➕ / ➖ el neto del día | |
+| Haces una transferencia desde líquida (o hacia ella) | ➖ / ➕ lo transferido | |
 
 Solo cuentan los registros creados después de poner o editar los datos. Si editas un registro ya creado, el cálculo se rehace solo. Los recursos del inventario se valoran solos.
 

@@ -599,6 +599,10 @@ a.home-tile:hover { border-color: #d6ac4f88; text-decoration: none; }
 .fort-kv { grid-template-columns: 1fr; margin-top: 14px; }
 .fort-kv dt .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
 .fort-kv div { display: flex; justify-content: space-between; }
+.fort-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fort-sec-head h2 { margin: 0; }
+.fort-trs li { grid-template-columns: 10px 1fr auto auto; cursor: default; }
+.fort-trs li .btn { padding: 2px 8px; }
 .home-legend span { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
 .home-legend span i { width: 10px; height: 10px; border-radius: 3px; background: var(--sec); }
 .home-legend span b { color: var(--text); }
