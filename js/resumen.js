@@ -104,8 +104,9 @@
     for (const op of d.operaciones || []) {
       const c = Facturas.calc(op);
       const pagado = c.compra + c.costes; // los sobrantes usados salen del inventario, no de la plata
-      if (pagado) out.push({ t: ts(op, op.compra.fecha), v: -pagado, n: 'Compra · ' + Facturas.opTitle(op), go: '#/facturas/' + op.id });
-      if (op.venta && c.ventas) out.push({ t: ts(op.venta, op.venta.fecha), v: c.ventas, n: 'Venta · ' + Facturas.opTitle(op), go: '#/facturas/' + op.id });
+      // comprar y vender son inversión: la plata pasa a invertida y vuelve; no son ganancias ni pérdidas
+      if (pagado) out.push({ t: ts(op, op.compra.fecha), v: -pagado, inv: 'compra', n: 'Inversión · ' + Facturas.opTitle(op), go: '#/facturas/' + op.id });
+      if (op.venta && c.ventas) out.push({ t: ts(op.venta, op.venta.fecha), v: c.ventas, inv: 'venta', benef: c.beneficio, n: 'Venta · ' + Facturas.opTitle(op), go: '#/facturas/' + op.id });
     }
     for (const a of d.actividades || []) {
       const c = Actividades.calc(a);
